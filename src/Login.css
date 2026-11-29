@@ -123,3 +123,87 @@
   padding: 12px 0;
   background: transparent;
 }
+}
+.forgot-password {
+  display: block;
+  text-align: right;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #94618F;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.forgot-password:hover {
+  color: #C04489;
+  text-decoration: underline;
+}
+/* Forgot Password link */
+.forgot-password {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 10px;
+}
+
+.forgot-password-link {
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  color: #94618F;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+.forgot-password-link:hover {
+  color: #C04489;
+  text-decoration: underline;
+}
+
+/* Password field container */
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 50px;
+}
+
+/* Password show/hide eye button */
+.show-password-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #496A83;
+  padding: 6px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.show-password-btn:hover {
+  background: rgba(148, 97, 143, 0.12);
+  color: #C04489;
+}
+
+.show-password-btn:focus-visible,
+.forgot-password-link:focus-visible {
+  outline: 2px solid #94618F;
+  outline-offset: 3px;
+}
+
+/* Remove default button appearance */
+.show-password-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}

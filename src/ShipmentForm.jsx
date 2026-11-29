@@ -1,4 +1,5 @@
 
+
 import { useState } from "react";
 import { useShipments } from "./ShipmentContext";
 import "./ShipmentForm.css";
@@ -16,6 +17,33 @@ function ShipmentForm({ onCancel }) {
     weight: "",
     specialRequirements: ""
   });
+
+import { useState, useEffect } from "react";
+import "./ShipmentForm.css";
+
+function ShipmentForm({
+  onSubmit,
+  onCancel,
+  initialData = null,
+  submitLabel = "Submit Shipment",
+}) {
+  
+const [formData, setFormData] = useState({
+  origin: initialData?.origin || "",
+  destination: initialData?.destination || "",
+  shippingDate: initialData?.shippingDate || "",
+  cargoType: initialData?.cargoType || "",
+  description:
+    initialData?.description ||
+    initialData?.cargoDescription || "",
+  volume: initialData?.volume ?? "",
+  weight: initialData?.weight ?? "",
+  specialRequirements:
+    initialData?.specialRequirements ||
+    initialData?.specialHandling || "",
+});
+
+
 
   const [message, setMessage] = useState("");
 
@@ -42,6 +70,7 @@ function handleSubmit(event) {
     setMessage("Please enter both origin and destination.");
     return;
   }
+
 
   if (origin.toLowerCase() === destination.toLowerCase()) {
     setMessage("Invalid route! Origin and destination cannot be the same.");
@@ -71,7 +100,45 @@ function handleSubmit(event) {
       weight: "",
       specialRequirements: ""
     });
+
+async function handleSubmit(event) {
+  event.preventDefault();
+
+  if (
+    !formData.origin.trim() ||
+    !formData.destination.trim() ||
+    !formData.shippingDate ||
+    !formData.cargoType ||
+    !formData.volume ||
+    !formData.weight
+  ) {
+    setMessage("Please complete all required fields.");
+    return;
   }
+
+  if (
+    Number(formData.volume) <= 0 ||
+    Number(formData.weight) <= 0
+  ) {
+    setMessage("Volume and weight must be greater than zero.");
+    return;
+  }
+
+  try {
+    await onSubmit({
+      ...formData,
+      volume: Number(formData.volume),
+      weight: Number(formData.weight),
+    });
+
+    setMessage("Shipment submitted successfully!");
+  } catch (error) {
+    console.error("Shipment form error:", error);
+    setMessage("Failed to submit shipment.");
+
+  }
+}
+
 
 return(
     <div className="shipment-overlay">
@@ -163,6 +230,7 @@ return(
             value={shipment.specialRequirements}
             onChange={handleChange}
             placeholder="e.g. Fragile, refrigerated, or none"
+
           />
          { message && (
   <p style={{
@@ -174,6 +242,14 @@ return(
 )}
           
     <div className="shipment-buttons">
+
+            rows={3}
+          
+
+
+          <div className="shipment-buttons">
+
+
             <button type="submit">
               Submit Shipment
             </button>
