@@ -1,58 +1,12 @@
-import ProfilePage from "./ProfilePage.jsx";
+
 import React, { useState } from "react";
 import "./App.css";
 
 import Login from "./Login.jsx";
+import ProfilePage from "./ProfilePage.jsx";
 import ShipmentForm from "./ShipmentForm.jsx";
 import Marketplace from "./Marketplace.jsx";
 import AICargoAssistant from "./AICargoAssistant.jsx";
-function App() {
-  <button onClick={testFirestoreConnection}>
-    Test Firebase Connection
-  </button>
-  const [showLogin, setShowLogin] = useState(false);
-  const [showShipment, setShowShipment] = useState(false);
-  const [showMarketplace, setShowMarketplace] = useState(false);
-const [showAI, setShowAI] = useState(false);
-
-  if (showShipment) {
-    return (
-      <ShipmentForm
-        onSubmit={() => setShowShipment(false)}
-        onCancel={() => setShowShipment(false)}
-      />
-    );
-  }
-
-
-
-  // Open Marketplace
-
-  if (showMarketplace) {
-    return <Marketplace />;
-  }
-
-  // Open Shipment Form
-  if (showShipment) {
-    return (
-      <ShipmentForm
-        onCancel={() => setShowShipment(false)}
-      />
-    );
-  }
-
-  // Open Login
-  if (showLogin) {
-    return <Login />;
-  }
-
-  return (
-    <div className="app">
-
-      {/* Navigation */}
-      <nav className="navbar">
-        <div className="logo">CargoShare AI</div>
-
 import ExporterDashboard from "./ExporterDashboard.jsx";
 import ProviderDashboard from "./ProviderDashboard.jsx";
 import PaymentPage from "./PaymentPage.jsx";
@@ -63,9 +17,11 @@ function App() {
   const [pageHistory, setPageHistory] = useState(["home"]);
   const [activeSetting, setActiveSetting] = useState(null);
   const [loggedInUser, setLoggedInUser] = useState(null);
+  const [showAI, setShowAI] = useState(false);
 
   const { bookings, updatePaymentStatus } = useBookings();
 
+  // Check page access according to user role
   const canAccessPage = (page) => {
     if (!loggedInUser) {
       return ![
@@ -84,6 +40,7 @@ function App() {
     return true;
   };
 
+  // Navigation
   const navigate = (page) => {
     if (page === currentPage) return;
 
@@ -102,6 +59,7 @@ function App() {
     setCurrentPage(page);
   };
 
+  // Back navigation
   const goBack = () => {
     if (pageHistory.length <= 1) return;
 
@@ -114,6 +72,7 @@ function App() {
     setCurrentPage(previousPage);
   };
 
+  // Login
   const handleLogin = (userData) => {
     if (
       !userData ||
@@ -127,10 +86,13 @@ function App() {
     setCurrentPage("dashboard");
     setPageHistory(["home", "dashboard"]);
   };
-  const handleProfileSave = (updatedUser) => {
-  setLoggedInUser(updatedUser);
-};
 
+  // Profile update
+  const handleProfileSave = (updatedUser) => {
+    setLoggedInUser(updatedUser);
+  };
+
+  // Logout
   const handleLogout = () => {
     setLoggedInUser(null);
     setActiveSetting(null);
@@ -138,6 +100,7 @@ function App() {
     setPageHistory(["login"]);
   };
 
+  // Page headings
   const pageTitles = {
     home: "Home",
     "how-it-works": "How It Works",
@@ -154,336 +117,7 @@ function App() {
 
   const pageTitle = pageTitles[currentPage] || "CargoShare AI";
 
-  const publicNavigation = (
-    <div className="site-navigation">
-      <div className="navigation-top">
-        <div className="brand-section">
-          <button
-            className="top-back-button"
-            onClick={goBack}
-            disabled={pageHistory.length <= 1}
-            aria-label="Go back"
-          >
-            ←
-          </button>
-
-
-          <div className="logo" onClick={() => navigate("home")}>
-            CargoShare AI
-          </div>
-        </div>
-
-        <div className="nav-actions">
-          <button
-            className="login-btn"
-            onClick={() => navigate("login")}
-          >
-            Log in
-          </button>
-
-          <button
-            className="signup-btn"
-            onClick={() => navigate("login")}
-          >
-            Get Started
-          </button>
-        </div>
-      </nav>
-
-      {/* Hero Section */}
-      <section className="hero" id="home">
-        <div className="hero-content">
-
-          <div className="hero-text">
-            <h1>Don't ship empty space. Share it.</h1>
-
-            <p>
-              Connect with logistics providers, find available cargo
-              space, and make shipping more affordable with CargoShare AI.
-            </p>
-
-            <div className="hero-buttons">
-
-              <button
-                className="primary-btn"
-                onClick={() => setShowMarketplace(true)}
-              >
-                Find Cargo Space
-              </button>
-
-              <button
-                className="secondary-btn"
-                onClick={() => setShowShipment(true)}
-              >
-                Create Shipment
-              </button>
-
-              <button
-                className="secondary-btn"
-                onClick={() => setShowLogin(true)}
-              >
-                Become a Provider
-              </button>
-<button
-  className="secondary-btn"
-  onClick={() => setShowAI(true)}
->
-  🤖 AI Cargo Assistant
-</button>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <div className="ship-card">
-              <h3>Popular Shipping Route</h3>
-
-              <div className="route">
-                <span>Mumbai</span>
-                <span>→</span>
-                <span>Singapore</span>
-              </div>
-
-              <p>Available cargo space</p>
-              <h2>12 CBM</h2>
-              <p>Sample demonstration listing</p>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* Statistics */}
-      <section className="stats">
-        <div>
-          <h2>Smarter</h2>
-          <p>Shipping decisions</p>
-        </div>
-
-        <div>
-          <h2>Shared</h2>
-          <p>Cargo capacity</p>
-        </div>
-
-        <div>
-          <h2>Lower</h2>
-          <p>Shipping waste</p>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="features" id="how-it-works">
-        <h2>How CargoShare AI Works</h2>
-        <p>Making cargo sharing simpler and smarter.</p>
-
-        <div className="feature-container">
-
-          <div className="feature-card">
-            <h3>Find Cargo Space</h3>
-            <p>
-              Discover available space in shipping containers that match
-              your route and cargo requirements.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <h3>AI Smart Matching</h3>
-            <p>
-              Get help finding suitable cargo space based on your shipment
-              details.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <h3>Reduce Waste</h3>
-            <p>
-              Make better use of available container capacity and avoid
-              shipping empty space.
-            </p>
-          </div>
-
-      </div>
-
-      <div className="navigation-bottom">
-        <button
-          className={
-            currentPage === "home"
-              ? "page-nav-btn active-nav"
-              : "page-nav-btn"
-          }
-          onClick={() => navigate("home")}
-        >
-          Home
-        </button>
-
-        <button
-          className={
-            currentPage === "how-it-works"
-              ? "page-nav-btn active-nav"
-              : "page-nav-btn"
-          }
-          onClick={() => navigate("how-it-works")}
-        >
-          How It Works
-        </button>
-
-        <button
-          className={
-            currentPage === "marketplace"
-              ? "page-nav-btn active-nav"
-              : "page-nav-btn"
-          }
-          onClick={() => navigate("marketplace")}
-        >
-          Find Cargo Space
-        </button>
-      </div>
-    </div>
-  );
-
-
- 
-const loggedInNavigation = (
-  <div className="site-navigation">
-    {/* First line: Brand and Logout */}
-    <div className="navigation-top">
-      <div className="brand-section">
-        <button
-          className="top-back-button"
-          onClick={goBack}
-          disabled={pageHistory.length <= 1}
-          aria-label="Go back"
-        >
-          ←
-        </button>
-
-        <div className="logo" onClick={() => navigate("home")}>
-          CargoShare AI
-        </div>
-      </div>
-
-      <div className="nav-actions">
-        <button className="logout-btn" onClick={handleLogout}>
-          Logout
-        </button>
-      </div>
-    </div>
-
-    {/* Second line: Navigation links */}
-    <div className="navigation-bottom">
-      <button
-        className={
-          currentPage === "home"
-            ? "page-nav-btn active-nav"
-            : "page-nav-btn"
-        }
-        onClick={() => navigate("home")}
-      >
-        Home
-      </button>
-
-      <button
-        className={
-          currentPage === "how-it-works"
-            ? "page-nav-btn active-nav"
-            : "page-nav-btn"
-        }
-        onClick={() => navigate("how-it-works")}
-      >
-        How It Works
-      </button>
-
-      <button
-        className={
-          currentPage === "dashboard"
-            ? "page-nav-btn active-nav"
-            : "page-nav-btn"
-        }
-        onClick={() => navigate("dashboard")}
-      >
-        My Dashboard
-      </button>
-
-      <button
-        className={
-          currentPage === "settings"
-            ? "page-nav-btn active-nav"
-            : "page-nav-btn"
-        }
-        onClick={() => navigate("settings")}
-      >
-        Settings
-      </button>
-
-      <button
-        className={
-          currentPage === "profile"
-            ? "page-nav-btn active-nav"
-            : "page-nav-btn"
-        }
-        onClick={() => navigate("profile")}
-      >
-        My Profile
-      </button>
-
-      {loggedInUser?.role === "Exporter" && (
-        <button
-          className={
-            currentPage === "payments"
-              ? "page-nav-btn active-nav"
-              : "page-nav-btn"
-          }
-          onClick={() => navigate("payments")}
-        >
-          My Payments
-        </button>
-      )}
-
-      {loggedInUser?.role === "Exporter" &&
-        currentPage === "marketplace" && (
-          <button
-            className="page-nav-btn active-nav"
-            onClick={() => navigate("marketplace")}
-          >
-            Find Cargo Space
-          </button>
-        )}
-    </div>
-      {/* Footer */}
-      <footer className="footer">
-        <h2>CargoShare AI</h2>
-        <p>Don't ship empty space. Share it.</p>
-        <p>© 2026 CargoShare AI. All rights reserved.</p>
-      </footer>
-{showAI && (
-  <AICargoAssistant
-    onClose={() => setShowAI(false)}
-  />
-)}
-
-    {/* Third line: Current page heading and dashboard button */}
-    <div className="logged-in-page-heading">
-      <div className="logged-in-dashboard-title">
-        {pageTitle}
-      </div>
-
-      {currentPage !== "dashboard" && (
-        <button
-          type="button"
-          className="page-nav-btn"
-          onClick={() => navigate("dashboard")}
-        >
-          ← Back to Dashboard
-        </button>
-      )}
-    </div>
-  </div>
-);
-
-
-  const navigation = loggedInUser
-    ? loggedInNavigation
-    : publicNavigation;
-
+  // Settings cards
   const settingsCards = [
     {
       id: "profile",
@@ -535,20 +169,172 @@ const loggedInNavigation = (
     },
   ];
 
-  return (
-    <div className="app">
-      <div
-        style={{
-          display: currentPage === "login" ? "block" : "none",
-        }}
-      >
-        <Login onLogin={handleLogin} />
+  // Shared navigation
+  const navigation = (
+    <div className="site-navigation">
+      <div className="navigation-top">
+        <div className="brand-section">
+          <button
+            className="top-back-button"
+            onClick={goBack}
+            disabled={pageHistory.length <= 1}
+            aria-label="Go back"
+          >
+            ←
+          </button>
+
+          <div
+            className="logo"
+            onClick={() => navigate("home")}
+          >
+            CargoShare AI
+          </div>
+        </div>
+
+        <div className="nav-actions">
+          {loggedInUser ? (
+            <button
+              className="logout-btn"
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
+          ) : (
+            <>
+              <button
+                className="login-btn"
+                onClick={() => navigate("login")}
+              >
+                Log in
+              </button>
+
+              <button
+                className="signup-btn"
+                onClick={() => navigate("login")}
+              >
+                Get Started
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {currentPage !== "login" && (
+      <div className="navigation-bottom">
+        <button
+          className={
+            currentPage === "home"
+              ? "page-nav-btn active-nav"
+              : "page-nav-btn"
+          }
+          onClick={() => navigate("home")}
+        >
+          Home
+        </button>
+
+        <button
+          className={
+            currentPage === "how-it-works"
+              ? "page-nav-btn active-nav"
+              : "page-nav-btn"
+          }
+          onClick={() => navigate("how-it-works")}
+        >
+          How It Works
+        </button>
+
+        {(!loggedInUser || loggedInUser.role === "Exporter") && (
+          <button
+            className={
+              currentPage === "marketplace"
+                ? "page-nav-btn active-nav"
+                : "page-nav-btn"
+            }
+            onClick={() => navigate("marketplace")}
+          >
+            Find Cargo Space
+          </button>
+        )}
+
+        {loggedInUser && (
+          <>
+            <button
+              className={
+                currentPage === "dashboard"
+                  ? "page-nav-btn active-nav"
+                  : "page-nav-btn"
+              }
+              onClick={() => navigate("dashboard")}
+            >
+              My Dashboard
+            </button>
+
+            <button
+              className={
+                currentPage === "settings"
+                  ? "page-nav-btn active-nav"
+                  : "page-nav-btn"
+              }
+              onClick={() => navigate("settings")}
+            >
+              Settings
+            </button>
+
+            <button
+              className={
+                currentPage === "profile"
+                  ? "page-nav-btn active-nav"
+                  : "page-nav-btn"
+              }
+              onClick={() => navigate("profile")}
+            >
+              My Profile
+            </button>
+
+            {loggedInUser.role === "Exporter" && (
+              <button
+                className={
+                  currentPage === "payments"
+                    ? "page-nav-btn active-nav"
+                    : "page-nav-btn"
+                }
+                onClick={() => navigate("payments")}
+              >
+                My Payments
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {loggedInUser && (
+        <div className="logged-in-page-heading">
+          <div className="logged-in-dashboard-title">
+            {pageTitle}
+          </div>
+
+          {currentPage !== "dashboard" && (
+            <button
+              type="button"
+              className="page-nav-btn"
+              onClick={() => navigate("dashboard")}
+            >
+              ← Back to Dashboard
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="app">
+      {currentPage === "login" ? (
+        <Login onLogin={handleLogin} />
+      ) : (
         <>
           {navigation}
 
+          {/* HOME PAGE */}
           {currentPage === "home" && (
             <>
               <section className="hero">
@@ -596,6 +382,13 @@ const loggedInNavigation = (
                           )}
                         </>
                       )}
+
+                      <button
+                        className="secondary-btn"
+                        onClick={() => setShowAI(true)}
+                      >
+                        🤖 AI Cargo Assistant
+                      </button>
                     </div>
                   </div>
 
@@ -633,56 +426,44 @@ const loggedInNavigation = (
                   <p>Shipping waste</p>
                 </div>
               </section>
-
-              <footer className="footer">
-                <h2>CargoShare AI</h2>
-                <p>Don't ship empty space. Share it.</p>
-                <p>© 2026 CargoShare AI. All rights reserved.</p>
-              </footer>
             </>
           )}
 
+          {/* HOW IT WORKS PAGE */}
           {currentPage === "how-it-works" && (
-            <>
-              <section className="features">
-                <h2>How CargoShare AI Works</h2>
-                <p>Making cargo sharing simpler and smarter.</p>
+            <section className="features">
+              <h2>How CargoShare AI Works</h2>
+              <p>Making cargo sharing simpler and smarter.</p>
 
-                <div className="feature-container">
-                  <div className="feature-card">
-                    <h3>1. Find Cargo Space</h3>
-                    <p>
-                      Discover available space in shipping containers
-                      that match your route and cargo requirements.
-                    </p>
-                  </div>
-
-                  <div className="feature-card">
-                    <h3>2. AI Smart Matching</h3>
-                    <p>
-                      Get help finding suitable cargo space based
-                      on your shipment details.
-                    </p>
-                  </div>
-
-                  <div className="feature-card">
-                    <h3>3. Reduce Waste</h3>
-                    <p>
-                      Make better use of available container capacity
-                      and avoid shipping empty space.
-                    </p>
-                  </div>
+              <div className="feature-container">
+                <div className="feature-card">
+                  <h3>1. Find Cargo Space</h3>
+                  <p>
+                    Discover available space in shipping containers
+                    that match your route and cargo requirements.
+                  </p>
                 </div>
-              </section>
 
-              <footer className="footer">
-                <h2>CargoShare AI</h2>
-                <p>Don't ship empty space. Share it.</p>
-                <p>© 2026 CargoShare AI. All rights reserved.</p>
-              </footer>
-            </>
+                <div className="feature-card">
+                  <h3>2. AI Smart Matching</h3>
+                  <p>
+                    Get help finding suitable cargo space based
+                    on your shipment details.
+                  </p>
+                </div>
+
+                <div className="feature-card">
+                  <h3>3. Reduce Waste</h3>
+                  <p>
+                    Make better use of available container capacity
+                    and avoid shipping empty space.
+                  </p>
+                </div>
+              </div>
+            </section>
           )}
 
+          {/* MARKETPLACE */}
           {currentPage === "marketplace" &&
             (!loggedInUser || loggedInUser.role === "Exporter") && (
               <Marketplace
@@ -691,6 +472,7 @@ const loggedInNavigation = (
               />
             )}
 
+          {/* SHIPMENT FORM */}
           {currentPage === "shipment" &&
             loggedInUser?.role === "Exporter" && (
               <ShipmentForm
@@ -699,32 +481,25 @@ const loggedInNavigation = (
               />
             )}
 
-          {loggedInUser?.role === "Exporter" && (
-            <div
-              style={{
-                display: currentPage === "dashboard" ? "block" : "none",
-              }}
-            >
+          {/* EXPORTER DASHBOARD */}
+          {currentPage === "dashboard" &&
+            loggedInUser?.role === "Exporter" && (
               <ExporterDashboard
                 onLogout={handleLogout}
                 onNavigate={navigate}
               />
-            </div>
-          )}
+            )}
 
-          {loggedInUser?.role === "Provider" && (
-            <div
-              style={{
-                display: currentPage === "dashboard" ? "block" : "none",
-              }}
-            >
+          {/* PROVIDER DASHBOARD */}
+          {currentPage === "dashboard" &&
+            loggedInUser?.role === "Provider" && (
               <ProviderDashboard
                 onLogout={handleLogout}
                 user={loggedInUser}
               />
-            </div>
-          )}
+            )}
 
+          {/* PAYMENTS */}
           {currentPage === "payments" &&
             loggedInUser?.role === "Exporter" && (
               <PaymentPage
@@ -734,6 +509,7 @@ const loggedInNavigation = (
               />
             )}
 
+          {/* SETTINGS */}
           {currentPage === "settings" && loggedInUser && (
             <section className="settings-section">
               <h2>Settings</h2>
@@ -755,9 +531,13 @@ const loggedInNavigation = (
                         }
                       }}
                     >
-                      <span className="settings-icon">{card.icon}</span>
+                      <span className="settings-icon">
+                        {card.icon}
+                      </span>
+
                       <h3>{card.title}</h3>
                       <p>{card.description}</p>
+
                       <span className="settings-arrow">→</span>
                     </div>
                   ))}
@@ -772,11 +552,9 @@ const loggedInNavigation = (
                     }
                   </h3>
 
-                  {activeSetting !== "profile" && (
-                    <p>
-                      This section will be connected to your account data.
-                    </p>
-                  )}
+                  <p>
+                    This section will be connected to your account data.
+                  </p>
 
                   <button onClick={() => setActiveSetting(null)}>
                     Back to Settings
@@ -786,15 +564,29 @@ const loggedInNavigation = (
             </section>
           )}
 
+          {/* PROFILE */}
           {currentPage === "profile" && loggedInUser && (
-  <ProfilePage
-    user={loggedInUser}
-    onSave={handleProfileSave}
-  />
-)}
+            <ProfilePage
+              user={loggedInUser}
+              onSave={handleProfileSave}
+            />
+          )}
+
+          {/* FOOTER */}
+          <footer className="footer">
+            <h2>CargoShare AI</h2>
+            <p>Don't ship empty space. Share it.</p>
+            <p>© 2026 CargoShare AI. All rights reserved.</p>
+          </footer>
         </>
       )}
 
+      {/* AI ASSISTANT */}
+      {showAI && (
+        <AICargoAssistant
+          onClose={() => setShowAI(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,8 +1,4 @@
-
-import { useState } from "react";
-
 import { useState, useEffect } from "react";
-
 import "./ShipmentForm.css";
 
 function ShipmentForm({
@@ -11,31 +7,22 @@ function ShipmentForm({
   initialData = null,
   submitLabel = "Submit Shipment",
 }) {
-  const [formData, setFormData] = useState({
+  
+const [formData, setFormData] = useState({
+  origin: initialData?.origin || "",
+  destination: initialData?.destination || "",
+  shippingDate: initialData?.shippingDate || "",
+  cargoType: initialData?.cargoType || "",
+  description:
+    initialData?.description ||
+    initialData?.cargoDescription || "",
+  volume: initialData?.volume ?? "",
+  weight: initialData?.weight ?? "",
+  specialRequirements:
+    initialData?.specialRequirements ||
+    initialData?.specialHandling || "",
+});
 
-    origin: initialData?.origin || "",
-    destination: initialData?.destination || "",
-    shippingDate: initialData?.shippingDate || "",
-    cargoType: initialData?.cargoType || "",
-    description:
-      initialData?.description ||
-      initialData?.cargoDescription || "",
-    volume: initialData?.volume ?? "",
-    weight: initialData?.weight ?? "",
-    specialRequirements:
-      initialData?.specialRequirements ||
-      initialData?.specialHandling || ""
-
-    origin: "",
-    destination: "",
-    shippingDate: "",
-    cargoType: "",
-    description: "",
-    volume: "",
-    weight: "",
-    specialRequirements: "",
-
-  });
 
   const [message, setMessage] = useState("");
 
@@ -71,46 +58,43 @@ function ShipmentForm({
     setMessage("");
   }
 
-  function handleSubmit(event) {
-    event.preventDefault();
+async function handleSubmit(event) {
+  event.preventDefault();
 
+  if (
+    !formData.origin.trim() ||
+    !formData.destination.trim() ||
+    !formData.shippingDate ||
+    !formData.cargoType ||
+    !formData.volume ||
+    !formData.weight
+  ) {
+    setMessage("Please complete all required fields.");
+    return;
+  }
 
-    
-    try {
-      await onSubmit(formData);
-      setMessage("Shipment submitted successfully!");
-    } catch (error) {
-      console.error("Shipment form error:", error);
-      setMessage("Failed to submit shipment.");
-    }
+  if (
+    Number(formData.volume) <= 0 ||
+    Number(formData.weight) <= 0
+  ) {
+    setMessage("Volume and weight must be greater than zero.");
+    return;
+  }
 
-    if (
-      !formData.origin.trim() ||
-      !formData.destination.trim() ||
-      !formData.shippingDate ||
-      !formData.cargoType ||
-      !formData.volume ||
-      !formData.weight
-    ) {
-      setMessage("Please complete all required fields.");
-      return;
-    }
-
-    if (
-      Number(formData.volume) <= 0 ||
-      Number(formData.weight) <= 0
-    ) {
-      setMessage("Volume and weight must be greater than zero.");
-      return;
-    }
-
-    onSubmit({
+  try {
+    await onSubmit({
       ...formData,
       volume: Number(formData.volume),
       weight: Number(formData.weight),
     });
 
+    setMessage("Shipment submitted successfully!");
+  } catch (error) {
+    console.error("Shipment form error:", error);
+    setMessage("Failed to submit shipment.");
   }
+}
+
 
   return (
     <div className="shipment-overlay">
@@ -221,7 +205,7 @@ function ShipmentForm({
 
             placeholder="e.g. Fragile, refrigerated, or none"
             rows={3}
-          />
+          
 
 
           <div className="shipment-buttons">

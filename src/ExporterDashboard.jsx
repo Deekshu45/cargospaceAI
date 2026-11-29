@@ -1,16 +1,10 @@
 
 import { useState, useEffect } from "react";
-
-
 import { useShipments } from "./ShipmentContext.jsx";
 import { useBookings } from "./BookingContext.jsx";
-
 import ShipmentForm from "./ShipmentForm.jsx";
 import "./Dashboard.css";
-
-
 import { auth, db } from "./firebase.js";
-
 import { onAuthStateChanged } from "firebase/auth";
 import AICargoAssistant from "./AICargoAssistant.jsx";
 import {
@@ -39,30 +33,26 @@ function ExporterDashboard({ onNavigate }) {
 
   const [showShipmentForm, setShowShipmentForm] = useState(false);
 
-const [showEditForm, setShowEditForm] = useState(false);
-  const [shipments, setShipments] = useState([]);
+
+  
 const [containers, setContainers] = useState([]);
 const [bookingRequests, setBookingRequests] = useState([]);
 const [showContainers, setShowContainers] = useState(false);
-  const [selectedShipment, setSelectedShipment] = useState(null);
+  
 
-  const [currentUser, setCurrentUser] = useState(user || auth.currentUser || null);
+  const [currentUser, setCurrentUser] = useState( auth.currentUser || null);
 
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
-  const [showAIAssistant, setShowAIAssistant] = useState(false);
-const [aiDescription, setAiDescription] = useState("");
+
 const [showAIChat, setShowAIChat] = useState(false);
 
   // Get logged-in exporter
   useEffect(() => {
 
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-    const activeUser=firebaseUser || user ||auth.currentUser;
-     
-     setCurrentUser(activeUser);
-
+    setCurrentUser(firebaseUser);
       if (!activeUser) {
         setShipments([]);
         setLoading(false);
@@ -72,64 +62,15 @@ const [showAIChat, setShowAIChat] = useState(false);
 
     return () => unsubscribe();
 
-  }, [user]);
+  }, []);
 
-  const [showEditForm, setShowEditForm] = useState(false);
-  const [selectedShipment, setSelectedShipment] = useState(null);
-
+  
   const [reminderBooking, setReminderBooking] = useState(null);
   const [feedbackDrafts, setFeedbackDrafts] = useState({});
 
 
-  const [showAIAssistant, setShowAIAssistant] = useState(false);
-  const [aiDescription, setAiDescription] = useState("");
-
-  // Find upcoming payment reminders.
-  useEffect(() => {
-
-
-    if (!currentUser) {
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
-    const shipmentQuery = query(
-      collection(db, "shipments"),
-      where("exporterId", "==", currentUser.uid)
-    );
-
-    const unsubscribe = onSnapshot(
-      shipmentQuery,
-
-      (snapshot) => {
-
-        const shipmentData = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-
-        setShipments(shipmentData);
-
-        setLoading(false);
-
-      },
-
-      (error) => {
-
-        console.error("Loading shipments error:", error);
-
-        setError("Unable to load shipments.");
-
-        setLoading(false);
-
-      }
-    );
-
-    return () => unsubscribe();
-
-  }, [currentUser]);
+  
+ 
 // Load booking requests for logged-in exporter
 useEffect(() => {
 
@@ -166,34 +107,8 @@ useEffect(() => {
 
 }, [currentUser]);
 
-// Submit shipment to Firestore
-   async function handleShipmentSubmit(newShipment) {
 
-    try {
-
-      if (!currentUser) {
-        alert("Please login first!");
-        return;
-
-    const upcomingPayment = bookings.find((booking) => {
-      if (
-        booking.paymentStatus !== "Unpaid" ||
-        !booking.paymentDueDate
-      ) {
-        return false;
-
-      }
-
-      const timeLeft =
-        new Date(booking.paymentDueDate).getTime() - Date.now();
-
-      return timeLeft > 0 && timeLeft <= 2 * 24 * 60 * 60 * 1000;
-    });
-
-    setReminderBooking(upcomingPayment || null);
-  }, [bookings]);
-
-  // Add a shipment.
+  // Submit shipment
   function handleShipmentSubmit(newShipment) {
     const shipmentWithDetails = {
       ...newShipment,
@@ -203,46 +118,49 @@ useEffect(() => {
 
     addShipment(shipmentWithDetails);
     setShowShipmentForm(false);
-
-    alert("Shipment added successfully!");
   }
 
+  // Submit a booking request
+  async function handleBookingRequest(container) {
+    if (!currentUser) {
+      alert("Please login first!");
+      return;
+    }
 
-  if (!currentUser) {
-    alert("Please login first!");
-    return;
+    const alreadyRequested = bookingRequests.some(
+      (request) =>
+        request.containerId === container.id &&
+        request.status !== "Rejected"
+    );
+
+    if (alreadyRequested) {
+      alert("You have already requested this container!");
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, "bookingRequests"), {
+        containerId: container.id,
+        providerId: container.providerId,
+        exporterId: currentUser.uid,
+        origin: container.origin,
+        destination: container.destination,
+        departureDate: container.departureDate,
+        volume: container.availableVolume,
+        weight: container.availableWeight,
+        price: container.price,
+        status: "Pending",
+        createdAt: serverTimestamp(),
+      });
+
+      alert("Booking request sent successfully!");
+    } catch (error) {
+      console.error("Booking request error:", error);
+      alert("Failed to send booking request: " + error.message);
+    }
   }
-const alreadyRequested = bookingRequests.some(
-  (request) =>
-    request.containerId === container.id &&
-    request.status !== "Rejected"
-);
 
-if (alreadyRequested) {
-  alert("You have already requested this container!");
-  return;
-}
-  try {
-await addDoc(collection(db, "bookingRequests"), {
-  containerId: container.id,
-  providerId: container.providerId,
-  exporterId: currentUser.uid,
-
-  origin: container.origin,
-  destination: container.destination,
-
-  departureDate: container.departureDate,
-
-  volume: container.availableVolume,
-  weight: container.availableWeight,
-  price: container.price,
-
-  status: "Pending",
-  createdAt: serverTimestamp()
-});
-  
-
-  // Update an existing shipment.
+  // Update an existing shipment
   function handleUpdateShipment(updatedShipment) {
     if (!selectedShipment) return;
 
@@ -255,14 +173,13 @@ await addDoc(collection(db, "bookingRequests"), {
     deleteShipment(selectedShipment.id);
     addShipment(updatedData);
 
-
     setSelectedShipment(null);
     setShowEditForm(false);
 
     alert("Shipment updated successfully!");
   }
 
-  // Delete a shipment.
+  // Delete a shipment
   function handleDeleteShipment(shipmentId) {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this shipment?"
@@ -270,27 +187,14 @@ await addDoc(collection(db, "bookingRequests"), {
 
     if (!confirmDelete) return;
 
-
-    const shipmentRef = doc(db, "shipments", shipmentId);
-
-    await deleteDoc(shipmentRef);
-alert("Shipment deleted successfully!");
-
-setSelectedShipment(null);
-
-} catch (error) {
-  console.error("Delete error:", error);
-  alert("Failed to delete shipment: " + error.message);
-}
-}
-    
-
     deleteShipment(shipmentId);
     setSelectedShipment(null);
     setShowEditForm(false);
 
     alert("Shipment deleted successfully!");
   }
+
+
 
   // Send feedback to a logistics provider.
   function handleSendFeedback(bookingId) {
@@ -532,17 +436,16 @@ setSelectedShipment(null);
             <button
               type="button"
               onClick={() => handleBookingRequest(container)}
-
-
-            <button
-              type="button"
-              onClick={() => setShowAIAssistant(true)}
-
-            >
+              >
               Request Booking
             </button>
 
-
+<button
+  type="button"
+  onClick={() => setShowAIAssistant(true)}
+>
+  AI Assistant
+</button>
           </div>
         ))}
 
@@ -553,7 +456,7 @@ setSelectedShipment(null);
 )}
 
           </div>
-        </div>
+      
 
 
         {/* Shipment Form */}
@@ -565,80 +468,10 @@ setSelectedShipment(null);
         )}
 
         {/* Recent Shipments */}
-        <div className="recent-activity"
-
-{/* My Booking Requests */}
-
-<section className="recent-activity">
-
-  <h2>My Booking Requests</h2>
-
-  {bookingRequests.length === 0 ? (
-
-    <p>You have not made any booking requests yet.</p>
-
-  ) : (
-
-    <div className="shipment-list">
-
-      {bookingRequests.map((request) => (
-
-        <div className="shipment-card" key={request.id}>
-
-          <h3>
-            {request.origin} → {request.destination}
-          </h3>
-
-          <p>
-            <strong>Booking ID:</strong> {request.id}
-          </p>
-
-          <p>
-          <strong>Booking Status:</strong>
-
-<span className="shipment-status">
-  {request.status === "Accepted"
-    ? "Booking Accepted ✅"
-    : request.status === "Rejected"
-    ? "Booking Rejected ❌"
-    : "Waiting for Provider ⏳"}
-</span>
-
-          </p>
-
-          <p>
-            <strong>Departure Date:</strong>
-            {" "}
-            {request.departureDate || "Not specified"}
-          </p>
-
-        </div>
-
-      ))}
-
-    </div>
-
-  )}
-
-</section>
-
-          <h2>My Shipments</h2>
-
-          {loading ? (
-
-            <p>Loading shipments...</p>
-
-          ) : error ? (
-
-            <p>{error}</p>
-
-          ) : shipments.length === 0 ? (
-
-
-          <h2>My Shipments</h2>
+        <section className="recent-activity">
+          <h2>Recent Shipments</h2>
 
           {shipments.length === 0 ? (
-
             <div>
               <p>You don't have any shipments yet.</p>
               <p>Your shipment activity will appear here.</p>
@@ -646,21 +479,9 @@ setSelectedShipment(null);
           ) : (
             <div className="shipment-list">
               {shipments.map((shipment, index) => (
-
-                
-
-               <div className="shipment-card" key={shipment.id}>
-
+                <div className="shipment-card" key={shipment.id || index}>
                   <p className="shipment-reference">
-                    Shipment ID: CS-{1001 + index}
-
-                <div
-                  className="shipment-card"
-                  key={shipment.id || index}
-                >
-                  <p className="shipment-reference">
-                    Shipment ID: {shipment.id}
-
+                    Shipment ID: {shipment.id || `CS-${1001 + index}`}
                   </p>
 
                   <h3>
@@ -693,69 +514,10 @@ setSelectedShipment(null);
                   <p>
                     <strong>Special Requirements:</strong>{" "}
                     {shipment.specialRequirements ||
-                      shipment.specialHandling ||
-                      "None"}
+                      shipment.specialHandling || "None"}
                   </p>
 
                   <span className="shipment-status">
-
-
-
-                    
-
-                    {shipment.status || "Submitted"}
-                  </span>
-
-
-
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedShipment(shipment)}
-                    style={{
-                      backgroundColor: "#087c76",
-                      color: "#ffffff",
-                      border: "none",
-                      padding: "10px 18px",
-                      borderRadius: "8px",
-                      fontWeight: "bold",
-                      cursor: "pointer",
-                      marginTop: "12px"
-                    }}
-                  >
-
-                    View Details
-
-                  </button>
-               <button
-  type="button"
-  onClick={() => {
-    setSelectedShipment(shipment);
-    setShowEditForm(true);
-  }}
->
-  Edit Shipment
-</button>
-  
-                <button
-                    type="button"
-      onClick={() => handleDeleteShipment(shipment.id)}             
-  style={{
-    backgroundColor: "#dc3545",
-    color: "#ffffff",
-    border: "none",
-    padding: "10px 18px",
-    borderRadius: "8px",
-    cursor: "pointer",
-    marginTop: "12px",
-    marginLeft: "10px"
-  }}
->
-  Delete Shipment
-</button>
-
-
-
                     {shipment.status || "Submitted"}
                   </span>
 
@@ -788,7 +550,47 @@ setSelectedShipment(null);
               ))}
             </div>
           )}
-        </div>
+        </section>
+
+        {/* My Booking Requests */}
+        <section className="recent-activity">
+          <h2>My Booking Requests</h2>
+
+          {bookingRequests.length === 0 ? (
+            <p>You have not made any booking requests yet.</p>
+          ) : (
+            <div className="shipment-list">
+              {bookingRequests.map((request) => (
+                <div className="shipment-card" key={request.id}>
+                  <h3>
+                    {request.origin} → {request.destination}
+                  </h3>
+
+                  <p>
+                    <strong>Booking ID:</strong> {request.id}
+                  </p>
+
+                  <p>
+                    <strong>Booking Status:</strong>{" "}
+                    <span className="shipment-status">
+                      {request.status === "Accepted"
+                        ? "Booking Accepted ✅"
+                        : request.status === "Rejected"
+                        ? "Booking Rejected ❌"
+                        : "Waiting for Provider ⏳"}
+                    </span>
+                  </p>
+
+                  <p>
+                    <strong>Departure Date:</strong>{" "}
+                    {request.departureDate || "Not specified"}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
 
         {/* Booking Feedback */}
         <section className="dashboard-card">
@@ -828,12 +630,6 @@ setSelectedShipment(null);
 
       </div>
 
-
-{/* Marketplace */}
-<section>
-  <Marketplace />
-</section>
-
                   <button
                     type="button"
                     disabled={
@@ -861,11 +657,12 @@ setSelectedShipment(null);
                       </p>
                     ))}
                 </div>
-              </div>
+            
             ))
           )}
         </section>
-      </div>
+        
+      
 
 
       {/* Shipment Details Modal */}
@@ -936,32 +733,8 @@ setSelectedShipment(null);
 >
   Close
 </button>
- 
-
-
-            <button
-              type="button"
-              onClick={() => setShowEditForm(true)}
-            >
-              Edit Shipment
-            </button>
-
-
-            <button
-              type="button"
-              onClick={() => handleDeleteShipment(selectedShipment.id)}
-            >
-              Delete Shipment
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedShipment(null)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
+ </div>
+ </div>
       )}
 
       {/* Edit Shipment */}
@@ -1033,25 +806,8 @@ setSelectedShipment(null);
     onClose={() => setShowAIChat(false)}
   />
 )} 
-  
-{showEditForm && selectedShipment && (
-  <ShipmentForm
-    initialData={selectedShipment}
-    submitLabel="Update Shipment"
-    onSubmit={handleUpdateShipment}
-    onCancel={() => setShowEditForm(false)}
-  />
-)}
-
-
-    </div>
+</div>
   );
 }
-
-
-
-
-export default ExporterDashboard;
-
 export default ExporterDashboard;
 

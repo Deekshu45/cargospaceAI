@@ -23,7 +23,7 @@ function Login({ onLogin }) {
     setError("");
 
 
-    await auth.signOut();
+    
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -97,57 +97,7 @@ function Login({ onLogin }) {
     }
 
 
-  // Login and Signup
-  async function handleSubmit(event) {
-
-
-    event.preventDefault();
-
-    setError("");
-
-    setLoading(true);
-
-    try {
-
-      let userCredential;
-
-      if (isSignup) {
-
-        userCredential = await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-
-        await updateProfile(userCredential.user, {
-          displayName: fullName.trim()
-        });
-
-      } else {
-
-        userCredential = await signInWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-
-      }
-
-      // Store authenticated Firebase user
-      setCurrentUser(userCredential.user);
-
-    } catch (error) {
-
-      console.error("Authentication Error:", error);
-
-      setError(error.message);
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
+ 
     const userData = {
       uid: existingUser.uid,
       email: existingUser.email,
@@ -157,6 +107,7 @@ function Login({ onLogin }) {
 
     onLogin(userData);
   }
+
 
   // FORGOT PASSWORD
   if (isForgotPassword) {
@@ -292,17 +243,18 @@ function Login({ onLogin }) {
 
           {!isSignup && (
             <div className="forgot-password">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsForgotPassword(true);
-                  setError("");
-                  setResetMessage("");
-                }}
-              >
-                Forgot Password?
-              </button>
-            </div>
+  <button
+    type="button"
+    className="forgot-password-link"
+    onClick={() => {
+      setIsForgotPassword(true);
+      setError("");
+      setResetMessage("");
+    }}
+  >
+    Forgot Password?
+  </button>
+</div>
           )}
 
           <div className="password-wrapper">
@@ -364,13 +316,9 @@ function Login({ onLogin }) {
             </p>
           )}
 
-          <button
-            className="login-submit"
-            type="submit"
-            style={{ background: "red", color: "white" }}
-          >
-            {isSignup ? "Create Account" : "Log In"}
-          </button>
+          <button className="login-submit" type="submit">
+  {isSignup ? "Create Account" : "Log In"}
+</button>
         </form>
 
         <p className="login-note">

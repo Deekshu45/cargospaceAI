@@ -1,5 +1,4 @@
 
-
 import { useState, useEffect } from "react";
 import ContainerForm from "./ContainerForm.jsx";
 import "./ProviderDashboard.css";
@@ -19,56 +18,87 @@ import {
   updateDoc
 } from "firebase/firestore";
 
-function ProviderDashboard({ onLogout }) {
+import { useBookings } from "./BookingContext.jsx";
+
+function ProviderDashboard({ onLogout, user }) {
+  const [activeTab, setActiveTab] = useState("Overview");
 
   const [showContainerForm, setShowContainerForm] = useState(false);
-  const [containers, setContainers] = useState([]);
   const [showEditForm, setShowEditForm] = useState(false);
   const [selectedContainer, setSelectedContainer] = useState(null);
-  const [currentUser, setCurrentUser] = useState(auth.currentUser);
-  const [bookingRequests, setBookingRequests] = useState([]);
 
-  // Get logged-in provider
+  const [containers, setContainers] = useState([]);
+  const [bookingRequests, setBookingRequests] = useState([]);
+  const [currentUser, setCurrentUser] = useState(auth.currentUser);
+
+  const [loadingContainers, setLoadingContainers] = useState(true);
+  const [loadingRequests, setLoadingRequests] = useState(true);
+
+  const [feedbackDrafts, setFeedbackDrafts] = useState({});
+
+  // Existing local demo payment and feedback data
+  const {
+    bookings,
+    feedbackMessages,
+    sendFeedback
+  } = useBookings();
+
+  const formatCurrency = (amount) =>
+    `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+  // Listen for Firebase authentication changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setCurrentUser(firebaseUser);
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Load provider containers
+  // Load containers published by this provider
   useEffect(() => {
     if (!currentUser) {
       setContainers([]);
+      setLoadingContainers(false);
       return;
     }
 
-    const q = query(
+    setLoadingContainers(true);
+
+    const containerQuery = query(
       collection(db, "containers"),
       where("providerId", "==", currentUser.uid)
     );
 
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const containerList = snapshot.docs.map((document) => ({
-        id: document.id,
-        ...document.data()
-      }));
+    const unsubscribe = onSnapshot(
+      containerQuery,
+      (snapshot) => {
+        const containerList = snapshot.docs.map((document) => ({
+          id: document.id,
+          ...document.data()
+        }));
 
-      setContainers(containerList);
-    }, (error) => {
-      console.error("Error fetching containers:", error);
-    });
+        setContainers(containerList);
+        setLoadingContainers(false);
+      },
+      (error) => {
+        console.error("Error fetching containers:", error);
+        setLoadingContainers(false);
+      }
+    );
 
     return () => unsubscribe();
   }, [currentUser]);
 
-  // Load booking requests for this provider
+  // Load booking requests received by this provider
   useEffect(() => {
     if (!currentUser) {
       setBookingRequests([]);
+      setLoadingRequests(false);
       return;
     }
+
+    setLoadingRequests(true);
 
     const bookingQuery = query(
       collection(db, "bookingRequests"),
@@ -84,137 +114,18 @@ function ProviderDashboard({ onLogout }) {
         }));
 
         setBookingRequests(requests);
+        setLoadingRequests(false);
       },
       (error) => {
         console.error("Booking requests error:", error);
+        setLoadingRequests(false);
       }
     );
 
     return () => unsubscribe();
   }, [currentUser]);
 
-  // Publish container
-  async function handlePublishContainer(newContainer) {
-    try {
-      if (!currentUser) {
-        alert("Please login first!");
-        return;
-      }
-
-      const containerData = {
-        providerId: currentUser.uid,
-        origin: newContainer.origin || "",
-        destination: newContainer.destination || "",
-        departureDate: newContainer.departureDate || "",
-        totalCapacity: Number(newContainer.totalCapacity) || 0,
-        availableVolume: Number(newContainer.availableVolume) || 0,
-        availableWeight: Number(newContainer.availableWeight) || 0,
-        price: Number(newContainer.price) || 0,
-        restrictions: newContainer.restrictions || "",
-        status: "Available",
-        createdAt: serverTimestamp()
-      };
-
-      await addDoc(collection(db, "containers"), containerData);
-
-      alert("Container published successfully!");
-      setShowContainerForm(false);
-
-    } catch (error) {
-      console.error("Container publish error:", error);
-      alert("Failed to publish container: " + error.message);
-    }
-  }
-
-  // Update container
-  async function handleUpdateContainer(updatedContainer) {
-    try {
-      if (!selectedContainer || !currentUser) {
-        alert("Please select a container first!");
-        return;
-      }
-
-      await updateDoc(
-        doc(db, "containers", selectedContainer.id),
-        {
-          origin: updatedContainer.origin || "",
-          destination: updatedContainer.destination || "",
-          departureDate: updatedContainer.departureDate || "",
-          totalCapacity: Number(updatedContainer.totalCapacity) || 0,
-          availableVolume: Number(updatedContainer.availableVolume) || 0,
-          availableWeight: Number(updatedContainer.availableWeight) || 0,
-          price: Number(updatedContainer.price) || 0,
-          restrictions: updatedContainer.restrictions || ""
-        }
-      );
-
-      alert("Container updated successfully!");
-      setShowEditForm(false);
-      setSelectedContainer(null);
-
-    } catch (error) {
-      console.error("Update error:", error);
-      alert("Failed to update container: " + error.message);
-    }
-  }
-
-  // Delete container
-  async function handleDeleteContainer(containerId) {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this container listing?"
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      await deleteDoc(doc(db, "containers", containerId));
-      alert("Container deleted successfully!");
-    } catch (error) {
-      console.error("Delete error:", error);
-      alert("Failed to delete container: " + error.message);
-    }
-  }
-
-  // Accept or reject booking request
-  async function handleBookingStatus(requestId, newStatus) {
-    try {
-      await updateDoc(
-        doc(db, "bookingRequests", requestId),
-        {
-          status: newStatus
-        }
-      );
-
-      alert("Booking request " + newStatus.toLowerCase() + "!");
-    } catch (error) {
-      console.error("Booking update error:", error);
-      alert("Failed to update booking: " + error.message);
-    }
-  }
-
-
-import { useState } from "react";
-import ContainerForm from "./ContainerForm.jsx";
-import "./ProviderDashboard.css";
-import { useBookings } from "./BookingContext.jsx";
-
-function ProviderDashboard({ onLogout, user }) {
-  const [activeTab, setActiveTab] = useState("Overview");
-  const [showContainerForm, setShowContainerForm] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false);
-  const [containers, setContainers] = useState([]);
-  const [selectedContainer, setSelectedContainer] = useState(null);
-  const [feedbackDrafts, setFeedbackDrafts] = useState({});
-
-  const {
-    bookings,
-    updateBookingStatus,
-    feedbackMessages,
-    sendFeedback
-  } = useBookings();
-
-  // Container calculations
-
+  // Calculate dashboard values
   const totalAvailableVolume = containers.reduce(
     (total, container) =>
       total + Number(container.availableVolume || 0),
@@ -227,13 +138,11 @@ function ProviderDashboard({ onLogout, user }) {
     0
   );
 
-
   const pendingRequests = bookingRequests.filter(
     (request) => request.status === "Pending"
   ).length;
 
-
-  // Earnings calculations
+  // These payment figures come from the existing local demo context.
   const paidBookings = bookings.filter(
     (booking) => booking.paymentStatus === "Paid (Demo)"
   );
@@ -256,65 +165,137 @@ function ProviderDashboard({ onLogout, user }) {
     0
   );
 
-  const formatCurrency = (amount) =>
-    `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+  // Publish a new container to Firestore
+  async function handlePublishContainer(newContainer) {
+    try {
+      if (!currentUser) {
+        alert("Please login first!");
+        return;
+      }
 
-  // Publish container locally
-  function handlePublishContainer(newContainer) {
-    const containerData = {
-      ...newContainer,
-      id: Date.now(),
-      totalCapacity: Number(newContainer.totalCapacity),
-      availableVolume: Number(newContainer.availableVolume),
-      availableWeight: Number(newContainer.availableWeight),
-      price: Number(newContainer.price),
-      status: "Available"
-    };
+      const totalCapacity = Number(newContainer.totalCapacity);
+      const availableVolume = Number(newContainer.availableVolume);
+      const availableWeight = Number(newContainer.availableWeight);
+      const price = Number(newContainer.price);
 
-    setContainers((previous) => [
-      ...previous,
-      containerData
-    ]);
+      if (
+        totalCapacity <= 0 ||
+        availableVolume <= 0 ||
+        availableVolume > totalCapacity ||
+        availableWeight <= 0 ||
+        price < 0
+      ) {
+        alert("Please enter valid container capacity, volume, weight and price. Available volume cannot exceed total capacity.");
+        return;
+      }
 
-    setShowContainerForm(false);
+      const containerData = {
+        providerId: currentUser.uid,
+        origin: newContainer.origin.trim(),
+        destination: newContainer.destination.trim(),
+        departureDate: newContainer.departureDate,
+        totalCapacity,
+        availableVolume,
+        availableWeight,
+        price,
+        restrictions: newContainer.restrictions || "",
+        status: "Available",
+        createdAt: serverTimestamp()
+      };
+
+      await addDoc(collection(db, "containers"), containerData);
+
+      alert("Container published successfully!");
+      setShowContainerForm(false);
+    } catch (error) {
+      console.error("Container publish error:", error);
+      alert("Failed to publish container: " + error.message);
+    }
   }
 
-  // Update container locally
-  function handleUpdateContainer(updatedContainer) {
-    if (!selectedContainer) return;
+  // Update an existing container
+  async function handleUpdateContainer(updatedContainer) {
+    try {
+      if (!selectedContainer || !currentUser) {
+        alert("Please select a container first!");
+        return;
+      }
 
-    setContainers((previous) =>
-      previous.map((container) =>
-        container.id === selectedContainer.id
-          ? {
-              ...container,
-              ...updatedContainer,
-              totalCapacity: Number(updatedContainer.totalCapacity),
-              availableVolume: Number(updatedContainer.availableVolume),
-              availableWeight: Number(updatedContainer.availableWeight),
-              price: Number(updatedContainer.price)
-            }
-          : container
-      )
-    );
+      const totalCapacity = Number(updatedContainer.totalCapacity);
+      const availableVolume = Number(updatedContainer.availableVolume);
+      const availableWeight = Number(updatedContainer.availableWeight);
+      const price = Number(updatedContainer.price);
 
-    setShowEditForm(false);
-    setSelectedContainer(null);
+      if (
+        totalCapacity <= 0 ||
+        availableVolume <= 0 ||
+        availableVolume > totalCapacity ||
+        availableWeight <= 0 ||
+        price < 0
+      ) {
+        alert("Please enter valid container capacity, volume, weight and price. Available volume cannot exceed total capacity.");
+        return;
+      }
+
+      await updateDoc(
+        doc(db, "containers", selectedContainer.id),
+        {
+          origin: updatedContainer.origin.trim(),
+          destination: updatedContainer.destination.trim(),
+          departureDate: updatedContainer.departureDate,
+          totalCapacity,
+          availableVolume,
+          availableWeight,
+          price,
+          restrictions: updatedContainer.restrictions || ""
+        }
+      );
+
+      alert("Container updated successfully!");
+      setShowEditForm(false);
+      setSelectedContainer(null);
+    } catch (error) {
+      console.error("Container update error:", error);
+      alert("Failed to update container: " + error.message);
+    }
   }
 
-  // Delete container locally
-  function handleDeleteContainer(containerId) {
+  // Delete a container
+  async function handleDeleteContainer(containerId) {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this container listing?"
     );
 
     if (!confirmDelete) return;
 
-    setContainers((previous) =>
-      previous.filter((container) => container.id !== containerId)
-    );
+    try {
+      await deleteDoc(doc(db, "containers", containerId));
+      alert("Container deleted successfully!");
+    } catch (error) {
+      console.error("Container delete error:", error);
+      alert("Failed to delete container: " + error.message);
+    }
   }
 
+  // Accept or reject a Firestore booking request
+  async function handleBookingStatus(requestId, newStatus) {
+    try {
+      await updateDoc(
+        doc(db, "bookingRequests", requestId),
+        {
+          status: newStatus,
+          updatedAt: serverTimestamp()
+        }
+      );
+
+      alert("Booking request " + newStatus.toLowerCase() + "!");
+    } catch (error) {
+      console.error("Booking update error:", error);
+      alert("Failed to update booking: " + error.message);
+    }
+  }
+
+  // Send a reply using the existing local demo feedback context
   function handleSendFeedback(bookingId) {
     const message = feedbackDrafts[bookingId] || "";
 
@@ -333,45 +314,59 @@ function ProviderDashboard({ onLogout, user }) {
     }));
   }
 
+  const displayName =
+    user?.displayName ||
+    currentUser?.displayName ||
+    "Logistics Provider";
 
   return (
     <div className="provider-dashboard">
 
-      {/* Navigation */}
-      <nav className="provider-navbar"></nav>
+      <nav className="provider-navbar">
+        <h2>CargoShare AI</h2>
+
+        <span>
+          {displayName}
+          {onLogout && (
+            <button type="button" onClick={onLogout}>
+              Logout
+            </button>
+          )}
+        </span>
+      </nav>
 
       <main className="provider-content">
 
         {/* Welcome */}
         <section className="provider-welcome">
-
-          <h1>Welcome, Logistics Provider!</h1>
-
-          <h1>
-            Welcome, {user?.displayName || "Logistics Provider"}!
-          </h1>
-
-
+          <h1>Welcome, {displayName}!</h1>
           <p>
             Manage your container capacity, publish available
             cargo space and connect with exporters.
           </p>
         </section>
 
-        {/* Dashboard Navigation */}
+        {/* Dashboard tabs */}
         <div className="provider-tabs">
-          {["Overview", "My Containers", "Booking Requests", "Earnings"].map(
-            (tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={activeTab === tab ? "provider-tab active" : "provider-tab"}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab}
-              </button>
-            )
-          )}
+          {[
+            "Overview",
+            "My Containers",
+            "Booking Requests",
+            "Earnings"
+          ].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              className={
+                activeTab === tab
+                  ? "provider-tab active"
+                  : "provider-tab"
+              }
+              onClick={() => setActiveTab(tab)}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
 
         {/* OVERVIEW */}
@@ -379,81 +374,23 @@ function ProviderDashboard({ onLogout, user }) {
           <>
             <section className="provider-stats">
 
-
-          <div className="provider-stat-card">
-            <h3>Available Capacity</h3>
-            <h2>{totalAvailableVolume} CBM</h2>
-            <p>{totalAvailableWeight} KG Available</p>
-          </div>
-
-          <div className="provider-stat-card">
-            <h3>Booking Requests</h3>
-            <h2>{pendingRequests}</h2>
-            <p>Pending requests</p>
-          </div>
-
               <div className="provider-stat-card">
                 <h3>Total Containers</h3>
                 <h2>{containers.length}</h2>
-                <p>Published containers</p>
+                <p>Published container listings</p>
               </div>
 
               <div className="provider-stat-card">
                 <h3>Available Capacity</h3>
                 <h2>{totalAvailableVolume} CBM</h2>
-                <p>{totalAvailableWeight} KG Available</p>
+                <p>{totalAvailableWeight} KG available</p>
               </div>
-
 
               <div className="provider-stat-card">
                 <h3>Booking Requests</h3>
-                <h2>
-                  {bookings.filter(
-                    (booking) => booking.bookingStatus === "Pending"
-                  ).length}
-                </h2>
-                <p>Requests to review</p>
+                <h2>{pendingRequests}</h2>
+                <p>Pending requests</p>
               </div>
-
-              <div className="provider-stat-card">
-                <h3>Total Earnings</h3>
-                <h2>{formatCurrency(totalEarnings)}</h2>
-                <p>From paid bookings</p>
-              </div>
-
-
-          <div className="provider-action-card">
-            <h2>Publish Container Space</h2>
-            <p>
-              List your unused container capacity and connect
-              with exporters.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setShowContainerForm(true)}
-            >
-              Add Container Listing
-            </button>
-          </div>
-
-          <div className="provider-action-card">
-            <h2>Manage Containers</h2>
-            <p>
-              View your published containers and update their
-              available capacity.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                document.getElementById("published-containers")
-                  ?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              View My Containers
-            </button>
-          </div>
 
             </section>
 
@@ -462,19 +399,18 @@ function ProviderDashboard({ onLogout, user }) {
               <div className="provider-action-card">
                 <h2>Publish Container Space</h2>
                 <p>
-                  List your unused container capacity and connect
-                  with exporters.
+                  List your unused container capacity and
+                  connect with exporters.
                 </p>
-                <button
-  type="button"
-  className="add-container-listing-btn"
-  onClick={() => setShowContainerForm(true)}
->
-  Add Container Listing
-</button>
-                
-              </div>
 
+                <button
+                  type="button"
+                  className="add-container-listing-btn"
+                  onClick={() => setShowContainerForm(true)}
+                >
+                  Add Container Listing
+                </button>
+              </div>
 
               <div className="provider-action-card">
                 <h2>Manage Containers</h2>
@@ -482,48 +418,6 @@ function ProviderDashboard({ onLogout, user }) {
                   View your published containers and update
                   their available capacity.
                 </p>
-
-
-        {/* Published Containers */}
-        <section
-          className="provider-bookings"
-          id="published-containers"
-        >
-          <h2>My Published Containers</h2>
-
-          {containers.length === 0 ? (
-            <p>No containers published yet.</p>
-          ) : (
-            containers.map((container) => (
-              <div key={container.id} className="listing-card">
-
-                <h3>
-                  {container.origin} → {container.destination}
-                </h3>
-
-                <p>Departure: {container.departureDate}</p>
-                <p>Total Capacity: {container.totalCapacity} CBM</p>
-                <p>Available Volume: {container.availableVolume} CBM</p>
-                <p>Available Weight: {container.availableWeight} KG</p>
-                <p>Estimated Price: ₹{container.price}</p>
-                <p>Restrictions: {container.restrictions || "None specified"}</p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedContainer(container);
-                    setShowEditForm(true);
-                  }}
-                >
-                  Edit Listing
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleDeleteContainer(container.id)}
-                >
-                  Delete Listing
-                </button>
 
                 <button
                   type="button"
@@ -534,9 +428,25 @@ function ProviderDashboard({ onLogout, user }) {
               </div>
 
               <div className="provider-action-card">
+                <h2>Booking Requests</h2>
+                <p>
+                  Review incoming booking requests and respond
+                  to exporters.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("Booking Requests")}
+                >
+                  View Requests
+                </button>
+              </div>
+
+              <div className="provider-action-card">
                 <h2>View Earnings</h2>
                 <p>
-                  Track your payments and review your transaction history.
+                  Review your existing demo payment and
+                  transaction information.
                 </p>
 
                 <button
@@ -555,27 +465,31 @@ function ProviderDashboard({ onLogout, user }) {
         {activeTab === "My Containers" && (
           <section className="provider-bookings">
             <h2>My Published Containers</h2>
-<button
-  type="button"
-  className="add-container-listing-btn"
-  onClick={() => setShowContainerForm(true)}
->
-  + Add Container Listing
-</button>
-            
 
-            {containers.length === 0 ? (
+            <button
+              type="button"
+              className="add-container-listing-btn"
+              onClick={() => setShowContainerForm(true)}
+            >
+              + Add Container Listing
+            </button>
+
+            {loadingContainers ? (
+              <p>Loading your containers...</p>
+            ) : containers.length === 0 ? (
               <p>No containers published yet.</p>
             ) : (
               containers.map((container) => (
-                <div key={container.id} className="listing-card">
-
+                <div
+                  key={container.id}
+                  className="listing-card"
+                >
                   <h3>
                     {container.origin} → {container.destination}
                   </h3>
 
                   <span className="container-status">
-                    ● Available
+                    ● {container.status || "Available"}
                   </span>
 
                   <p>Departure: {container.departureDate}</p>
@@ -603,73 +517,87 @@ function ProviderDashboard({ onLogout, user }) {
                   >
                     Delete Listing
                   </button>
-
                 </div>
               ))
             )}
           </section>
         )}
 
-        {/* BOOKING REQUESTS */}
+        {/* FIRESTORE BOOKING REQUESTS */}
         {activeTab === "Booking Requests" && (
           <section className="provider-bookings">
             <h2>Booking Requests</h2>
 
-            {bookings.length === 0 ? (
+            {loadingRequests ? (
+              <p>Loading booking requests...</p>
+            ) : bookingRequests.length === 0 ? (
               <p>You don't have any booking requests yet.</p>
             ) : (
-              bookings.map((booking) => (
-                <div className="listing-card" key={booking.id}>
-
+              bookingRequests.map((request) => (
+                <div
+                  key={request.id}
+                  className="listing-card"
+                >
                   <h3>
-                    {booking.origin} → {booking.destination}
+                    {request.origin} → {request.destination}
                   </h3>
 
-                  <p>Cargo Type: {booking.cargoType}</p>
-                  <p>Volume: {booking.volume} CBM</p>
-                  <p>Weight: {booking.weight} KG</p>
-                  <p>Agreed Price: {formatCurrency(booking.agreedPrice)}</p>
-                  <p>Booking Status: {booking.bookingStatus}</p>
-                  <p>Payment Status: {booking.paymentStatus || "Unpaid"}</p>
+                  <p>Exporter ID: {request.exporterId}</p>
+                  <p>Departure: {request.departureDate || "Not specified"}</p>
+                  <p>Requested Volume: {request.volume} CBM</p>
+                  <p>Requested Weight: {request.weight} KG</p>
+                  <p>Agreed Price: {formatCurrency(request.price)}</p>
 
-                  {booking.bookingStatus === "Pending" && (
+                  <p>
+                    Booking Status: <strong>{request.status}</strong>
+                  </p>
+
+                  {request.status === "Pending" && (
                     <>
                       <button
                         type="button"
                         className="booking-accept-btn"
                         onClick={() =>
-                          updateBookingStatus(booking.id, "Accepted")
+                          handleBookingStatus(request.id, "Accepted")
                         }
                       >
-                        Accept Booking
+                        Accept
                       </button>
 
                       <button
                         type="button"
                         className="booking-reject-btn"
                         onClick={() =>
-                          updateBookingStatus(booking.id, "Rejected")
+                          handleBookingStatus(request.id, "Rejected")
                         }
                       >
-                        Reject Booking
+                        Reject
                       </button>
                     </>
                   )}
+                </div>
+              ))
+            )}
 
-                  {booking.bookingStatus === "Accepted" && (
-                    <button
-                      type="button"
-                      className="booking-accept-btn"
-                      onClick={() =>
-                        updateBookingStatus(booking.id, "Shipped")
-                      }
-                    >
-                      Mark as Shipped 🚚
-                    </button>
-                  )}
+            {/* Legacy local feedback is kept separate from Firestore requests */}
+            <div className="earnings-history">
+              <h2>Demo Booking Messages</h2>
+              <p>
+                These messages belong to the older local demo booking
+                workflow, not the Firestore booking requests above.
+              </p>
 
-                  <div className="booking-feedback">
-                    <h3>Messages from Exporter</h3>
+              {bookings.length === 0 ? (
+                <p>No local demo bookings available.</p>
+              ) : (
+                bookings.map((booking) => (
+                  <div
+                    className="listing-card"
+                    key={booking.id}
+                  >
+                    <h3>
+                      {booking.origin} → {booking.destination}
+                    </h3>
 
                     {feedbackMessages
                       .filter(
@@ -685,14 +613,12 @@ function ProviderDashboard({ onLogout, user }) {
                         </p>
                       ))}
 
-                    <h3>Reply to Exporter</h3>
-
                     <textarea
                       value={feedbackDrafts[booking.id] || ""}
-                      onChange={(e) =>
+                      onChange={(event) =>
                         setFeedbackDrafts((previous) => ({
                           ...previous,
-                          [booking.id]: e.target.value
+                          [booking.id]: event.target.value
                         }))
                       }
                       placeholder="Write a reply to the exporter..."
@@ -701,32 +627,35 @@ function ProviderDashboard({ onLogout, user }) {
 
                     <button
                       type="button"
-                      disabled={!(feedbackDrafts[booking.id] || "").trim()}
+                      disabled={
+                        !(feedbackDrafts[booking.id] || "").trim()
+                      }
                       onClick={() => handleSendFeedback(booking.id)}
                     >
                       Send Reply
                     </button>
                   </div>
-
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </section>
         )}
 
-        {/* EARNINGS PAGE */}
+        {/* EARNINGS */}
         {activeTab === "Earnings" && (
           <section className="provider-earnings">
-
             <h2>My Earnings</h2>
-            <p>Track your income from completed demo payments.</p>
+            <p>
+              These figures use the existing local demo payment data.
+              They are not yet calculated from Firestore booking requests.
+            </p>
 
             <div className="provider-stats">
 
               <div className="provider-stat-card">
                 <h3>Total Earnings</h3>
                 <h2>{formatCurrency(totalEarnings)}</h2>
-                <p>Total paid booking amounts</p>
+                <p>Total paid demo bookings</p>
               </div>
 
               <div className="provider-stat-card">
@@ -738,68 +667,51 @@ function ProviderDashboard({ onLogout, user }) {
               <div className="provider-stat-card">
                 <h3>Pending Payments</h3>
                 <h2>{formatCurrency(totalPendingAmount)}</h2>
-                <p>{pendingPayments.length} accepted bookings</p>
+                <p>{pendingPayments.length} accepted demo bookings</p>
               </div>
 
             </div>
 
             <div className="earnings-history">
-
-
               <h2>Transaction History</h2>
 
               {paidBookings.length === 0 ? (
-                <p>
-                  No completed payments yet. Paid bookings will
-                  appear here.
-                </p>
+                <p>No completed demo payments yet.</p>
               ) : (
-                <div className="earnings-list">
-
-                  {paidBookings.map((booking) => (
-                    <div
-                      className="earnings-transaction"
-                      key={booking.id}
-                    >
-
-                      <div>
-                        <h3>
-                          {booking.origin} → {booking.destination}
-                        </h3>
-
-                        <p>
-                          Booking ID: {booking.id}
-                        </p>
-
-                        <p>
-                          Transaction ID: {booking.transactionId || "Demo transaction"}
-                        </p>
-
-                        <p>
-                          Payment Date: {booking.paymentDate || "Not available"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <h3>{formatCurrency(booking.agreedPrice)}</h3>
-                        <span className="payment-paid">
-                          Paid
-                        </span>
-                      </div>
-
+                paidBookings.map((booking) => (
+                  <div
+                    className="earnings-transaction"
+                    key={booking.id}
+                  >
+                    <div>
+                      <h3>
+                        {booking.origin} → {booking.destination}
+                      </h3>
+                      <p>Booking ID: {booking.id}</p>
+                      <p>
+                        Transaction ID:{" "}
+                        {booking.transactionId || "Demo transaction"}
+                      </p>
+                      <p>
+                        Payment Date:{" "}
+                        {booking.paymentDate || "Not available"}
+                      </p>
                     </div>
-                  ))}
 
-                </div>
+                    <div>
+                      <h3>{formatCurrency(booking.agreedPrice)}</h3>
+                      <span className="payment-paid">Paid</span>
+                    </div>
+                  </div>
+                ))
               )}
-
             </div>
 
             <div className="earnings-history">
               <h2>Pending Payments</h2>
 
               {pendingPayments.length === 0 ? (
-                <p>No pending payments.</p>
+                <p>No pending demo payments.</p>
               ) : (
                 pendingPayments.map((booking) => (
                   <div
@@ -818,51 +730,9 @@ function ProviderDashboard({ onLogout, user }) {
                   </div>
                 ))
               )}
-
             </div>
-
           </section>
         )}
-
-          {bookingRequests.length === 0 ? (
-            <p>You don't have any booking requests yet.</p>
-          ) : (
-            bookingRequests.map((request) => (
-              <div key={request.id} className="listing-card">
-
-                <h3>
-                  {request.origin} → {request.destination}
-                </h3>
-
-                <p>Exporter ID: {request.exporterId}</p>
-                <p>Booking Status: {request.status}</p>
-
-                {request.status === "Pending" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleBookingStatus(request.id, "Accepted")
-                      }
-                    >
-                      Accept
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleBookingStatus(request.id, "Rejected")
-                      }
-                    >
-                      Reject
-                    </button>
-                  </>
-                )}
-
-              </div>
-            ))
-          )}
-        </section>
 
         {/* ADD CONTAINER FORM */}
         {showContainerForm && (
@@ -873,28 +743,6 @@ function ProviderDashboard({ onLogout, user }) {
         )}
 
         {/* EDIT CONTAINER FORM */}
-        {showEditForm && selectedContainer && (
-          <ContainerForm
-            initialData={selectedContainer}
-            submitLabel="Update Container"
-            onPublish={handleUpdateContainer}
-            onClose={() => {
-              setShowEditForm(false);
-              setSelectedContainer(null);
-            }}
-          />
-        )}
-
-
-        {/* Add Container Form */}
-        {showContainerForm && (
-          <ContainerForm
-            onClose={() => setShowContainerForm(false)}
-            onPublish={handlePublishContainer}
-          />
-        )}
-
-        {/* Edit Container Form */}
         {showEditForm && selectedContainer && (
           <ContainerForm
             initialData={selectedContainer}
