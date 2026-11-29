@@ -1,5 +1,7 @@
 
 
+
+
 import { useState } from "react";
 import { useShipments } from "./ShipmentContext";
 import "./ShipmentForm.css";
@@ -18,6 +20,7 @@ function ShipmentForm({ onCancel }) {
     specialRequirements: ""
   });
 
+
 import { useState, useEffect } from "react";
 import "./ShipmentForm.css";
 
@@ -27,6 +30,46 @@ function ShipmentForm({
   initialData = null,
   submitLabel = "Submit Shipment",
 }) {
+
+  const [formData, setFormData] = useState({
+  origin: "",
+  destination: "",
+  shippingDate: "",
+  cargoType: "",
+  description: "",
+  volume: "",
+  weight: "",
+  specialRequirements: "",
+});
+  
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData({
+        origin: initialData.origin || "",
+        destination: initialData.destination || "",
+        shippingDate: initialData.shippingDate || "",
+        cargoType: initialData.cargoType || "",
+        description:
+          initialData.description ||
+          initialData.cargoDescription ||
+          "",
+        volume: initialData.volume ?? "",
+        weight: initialData.weight ?? "",
+        specialRequirements:
+          initialData.specialRequirements ||
+          initialData.specialHandling ||
+          "",
+      });
+    }
+  }, [initialData]);
+
+
+  
+
+
+
   
 const [formData, setFormData] = useState({
   origin: initialData?.origin || "",
@@ -46,6 +89,7 @@ const [formData, setFormData] = useState({
 
 
   const [message, setMessage] = useState("");
+
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -124,6 +168,36 @@ async function handleSubmit(event) {
     return;
   }
 
+
+  
+  async function handleSubmit(event) {
+  event.preventDefault();
+  setMessage("");
+
+  // 1. Validate required fields first
+  if (
+    !formData.origin.trim() ||
+    !formData.destination.trim() ||
+    !formData.shippingDate ||
+    !formData.cargoType ||
+    !formData.volume ||
+    !formData.weight
+  ) {
+    setMessage("Please complete all required fields.");
+    return;
+  }
+
+  // 2. Validate numeric fields
+  if (
+    Number(formData.volume) <= 0 ||
+    Number(formData.weight) <= 0
+  ) {
+    setMessage("Volume and weight must be greater than zero.");
+    return;
+  }
+
+  // 3. Submit once
+
   try {
     await onSubmit({
       ...formData,
@@ -138,6 +212,11 @@ async function handleSubmit(event) {
 
   }
 }
+
+
+  }
+}
+
 
 
 return(
@@ -223,6 +302,16 @@ return(
             placeholder="e.g. 500"
             required
           />
+<label>Special Handling Requirements</label>
+
+
+<textarea
+  name="specialRequirements"
+  value={formData.specialRequirements}
+  onChange={handleChange}
+  placeholder="e.g. Fragile, refrigerated, or none"
+  rows={3}
+/>
 
           <label>Special Handling Requirements</label>
           <textarea
@@ -247,6 +336,10 @@ return(
           
 
 
+{message && <p>{message}</p>}
+
+<div className="shipment-buttons"></div>
+ 
           <div className="shipment-buttons">
 
 
@@ -264,4 +357,8 @@ return(
     </div>
   );
 }
+
+
+
+export default ShipmentForm;
   export default ShipmentForm;

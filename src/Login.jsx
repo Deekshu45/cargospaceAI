@@ -37,7 +37,7 @@ onLogout={() => setIsLoggedIn(false)}
   // Demo accounts remain available during this app session.
   const [registeredUsers, setRegisteredUsers] = useState([]);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
@@ -395,5 +395,5 @@ function handleSubmit(event) {
     </div>
   );
 }
-
+}
 export default Login;

@@ -6,6 +6,9 @@ import ProfilePage from "./ProfilePage.jsx";
 import ShipmentForm from "./ShipmentForm.jsx";
 import Marketplace from "./Marketplace.jsx";
 
+import AICargoAssistant from "./AICargoAssistant.jsx";
+
+
 
 function App() {
   const [showLogin, setShowLogin] = useState(false);
@@ -37,6 +40,7 @@ const [loginRole, setLoginRole] = useState("Exporter");
       {/* Navigation */}
       <nav className="navbar">
         <div className="logo">CargoShare AI</div>
+
 
         <div className="nav-links">
           <a href="#home">Home</a>
@@ -170,7 +174,11 @@ function App() {
   // Profile update
   const handleProfileSave = (updatedUser) => {
     setLoggedInUser(updatedUser);
+
+};
+
   };
+
 
   // Logout
   const handleLogout = () => {
@@ -272,6 +280,37 @@ function App() {
         </div>
 
         <div className="nav-actions">
+
+          <button
+            className="login-btn"
+            onClick={() => navigate("login")}
+          >
+            Log in
+          </button>
+
+          <button
+            className="signup-btn"
+            onClick={() => navigate("login")}
+          >
+            Get Started
+          </button>
+        </div>
+      </div>
+
+      {/* Hero Section */}
+      <section className="hero" id="home">
+        <div className="hero-content">
+
+          <div className="hero-text">
+            <h1>Don't ship empty space. Share it.</h1>
+
+            <p>
+              Connect with logistics providers, find available cargo
+              space, and make shipping more affordable with CargoShare AI.
+            </p>
+
+            <div className="hero-buttons">
+
           {loggedInUser ? (
             <button
               className="logout-btn"
@@ -281,6 +320,7 @@ function App() {
             </button>
           ) : (
             <>
+
 
               <button
                 className="login-btn"
@@ -400,6 +440,7 @@ function App() {
           )}
         </div>
       </div>
+      </section>
 
       <div className="navigation-bottom">
         <button
