@@ -1,10 +1,29 @@
 
 import { useState } from "react";
 import "./Login.css";
+import ExporterDashboard from "./ExporterDashboard.jsx";
+import ProviderDashboard from "./ProviderDashboard.jsx";
 
-function Login({ onLogin }) {
-  const [role, setRole] = useState("Exporter");
+function Login({initialRole="Exporter"}) {
+  const [role, setRole] = useState(initialRole);
   const [isSignup, setIsSignup] = useState(false);
+const[isLoggedIn,setIsLoggedIn]=useState(false);
+const [phoneNumber, setPhoneNumber] = useState("");
+if (isLoggedIn) {
+  if (role === "Exporter") {
+    return( 
+    <ExporterDashboard
+    onLogout={() => setIsLoggedIn(false)}
+ />
+  );
+  }
+
+<
+  if (role === "Provider") {
+    return(
+<ProviderDashboard 
+onLogout={() => setIsLoggedIn(false)}
+/>
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,7 +42,7 @@ function Login({ onLogin }) {
     setError("");
 
 
-    await auth.signOut();
+    
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -76,78 +95,38 @@ function Login({ onLogin }) {
     // LOGIN
     const existingUser = registeredUsers.find(
       (user) => user.email === normalizedEmail
+
+    );
+  }
+}
+
+function handleSubmit(event) {
+  event.preventDefault();
+
+  if (isSignup) {
+    const phoneRegex = /^[6-9]\d{9}$/;
+
+    if (!phoneRegex.test(phoneNumber)) {
+      alert("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    // Save registration details (demo only)
+    const formData = new FormData(event.currentTarget);
+
+
+    const newUser = {
+      fullName: formData.get("fullName"),
+      email: formData.get("email"),
+      phoneNumber: phoneNumber,
+      role: role
+    };
+
+    const existingUsers = JSON.parse(
+      localStorage.getItem("cargoUsers") || "[]"
     );
 
-    if (!existingUser) {
-      setError("Email not found. Please sign up first.");
-      return;
-    }
-
-    if (existingUser.password !== password) {
-      setError("Incorrect password. Please try again.");
-      return;
-    }
-
-    // IMPORTANT: Verify the account role.
-    if (existingUser.role !== role) {
-      setError(
-        `This account is registered as ${existingUser.role}. Please select ${existingUser.role} to log in.`
-      );
-      return;
-    }
-
-
-  // Login and Signup
-  async function handleSubmit(event) {
-
-
-    event.preventDefault();
-
-    setError("");
-
-    setLoading(true);
-
-    try {
-
-      let userCredential;
-
-      if (isSignup) {
-
-        userCredential = await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-
-        await updateProfile(userCredential.user, {
-          displayName: fullName.trim()
-        });
-
-      } else {
-
-        userCredential = await signInWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-
-      }
-
-      // Store authenticated Firebase user
-      setCurrentUser(userCredential.user);
-
-    } catch (error) {
-
-      console.error("Authentication Error:", error);
-
-      setError(error.message);
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
+ 
     const userData = {
       uid: existingUser.uid,
       email: existingUser.email,
@@ -157,6 +136,7 @@ function Login({ onLogin }) {
 
     onLogin(userData);
   }
+
 
   // FORGOT PASSWORD
   if (isForgotPassword) {
@@ -213,28 +193,23 @@ function Login({ onLogin }) {
           </form>
 
 
-          <button
-            type="button"
-            onClick={() => {
-              setIsForgotPassword(false);
-              setResetMessage("");
-              setError("");
-            }}
-            className="back-to-login-btn"
-          >
-            Back to Login
-          </button>
-        </div>
-      </div>
+    existingUsers.push(newUser);
+
+    localStorage.setItem(
+      "cargoUsers",
+      JSON.stringify(existingUsers)
     );
+
+    alert("Account created successfully!");
   }
 
-  // LOGIN AND SIGNUP SCREEN
+  setIsLoggedIn(true);
+}
+
   return (
     <div className="login-page">
       <div className="login-card">
         <h1>Welcome to CargoShare AI</h1>
-
         <p>Share cargo space. Save shipping costs.</p>
 
         <h3>I am a...</h3>
@@ -243,10 +218,7 @@ function Login({ onLogin }) {
           <button
             type="button"
             className={role === "Exporter" ? "selected" : ""}
-            onClick={() => {
-              setRole("Exporter");
-              setError("");
-            }}
+            onClick={() => setRole("Exporter")}
           >
             Exporter
           </button>
@@ -254,10 +226,7 @@ function Login({ onLogin }) {
           <button
             type="button"
             className={role === "Provider" ? "selected" : ""}
-            onClick={() => {
-              setRole("Provider");
-              setError("");
-            }}
+            onClick={() => setRole("Provider")}
           >
             Logistics Provider
           </button>
@@ -265,44 +234,72 @@ function Login({ onLogin }) {
 
         <form onSubmit={handleSubmit}>
           {isSignup && (
-            <>
-              <label>Full Name</label>
+  <>
+    <label>Full Name</label>
+    <input
+      type="text"
+      name="fullName"
+      placeholder="Enter your full name"
+      required
+    />
+    <label>Email Address</label>
+    <input
+      type="email"
+      name="email"
+      placeholder="Enter your email"
+      required
+    />
 
-              <input
-                type="text"
-                placeholder="Enter your full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-              />
-            </>
-          )}
+    <label>Phone Number</label>
+    <div className="phone-input">
+      <span>🇮🇳 +91</span>
+
+      <input
+        type="tel"
+        name="phoneNumber"
+        placeholder="Enter 10-digit mobile number"
+        value={phoneNumber}
+        onChange={(e) => setPhoneNumber(e.target.value)}
+        maxLength="10"
+        required
+      />
+    </div>
+  </>
+)}
 
           <label>Email Address</label>
-
           <input
             type="email"
             placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             required
           />
 
           <label>Password</label>
+          <input
+            type="password"
+            placeholder="Enter your password"
+            required
+          />
+
+
+          <button className="login-submit" type="submit">
+            {isSignup ? "Create Account" : `Login as ${role}`}
+          </button>
 
           {!isSignup && (
             <div className="forgot-password">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsForgotPassword(true);
-                  setError("");
-                  setResetMessage("");
-                }}
-              >
-                Forgot Password?
-              </button>
-            </div>
+  <button
+    type="button"
+    className="forgot-password-link"
+    onClick={() => {
+      setIsForgotPassword(true);
+      setError("");
+      setResetMessage("");
+    }}
+  >
+    Forgot Password?
+  </button>
+</div>
           )}
 
           <div className="password-wrapper">
@@ -364,27 +361,21 @@ function Login({ onLogin }) {
             </p>
           )}
 
-          <button
-            className="login-submit"
-            type="submit"
-            style={{ background: "red", color: "white" }}
-          >
-            {isSignup ? "Create Account" : "Log In"}
-          </button>
+          <button className="login-submit" type="submit">
+  {isSignup ? "Create Account" : "Log In"}
+</button>
         </form>
 
         <p className="login-note">
           {isSignup
             ? "Already have an account?"
-            : "Don't have an account?"}{" "}
+            : "Don't have an account?"}
+
+          {" "}
 
           <button
             type="button"
-            onClick={() => {
-              setIsSignup(!isSignup);
-              setError("");
-              setPassword("");
-            }}
+            onClick={() => setIsSignup(!isSignup)}
             style={{
               border: "none",
               background: "none",
@@ -397,8 +388,8 @@ function Login({ onLogin }) {
           </button>
         </p>
 
-        <p style={{ fontSize: "12px", color: "#777" }}>
-          Frontend Demo Mode — Firebase authentication disabled.
+        <p className="login-note">
+          Demo only. Firebase authentication will be added later.
         </p>
       </div>
     </div>
