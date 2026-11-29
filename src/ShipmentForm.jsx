@@ -1,3 +1,23 @@
+
+
+import { useState } from "react";
+import { useShipments } from "./ShipmentContext";
+import "./ShipmentForm.css";
+
+function ShipmentForm({ onCancel }) {
+  const { addShipment } = useShipments();
+
+  const [shipment, setShipment] = useState({
+    origin: "",
+    destination: "",
+    shippingDate: "",
+    cargoType: "",
+    description: "",
+    volume: "",
+    weight: "",
+    specialRequirements: ""
+  });
+
 import { useState, useEffect } from "react";
 import "./ShipmentForm.css";
 
@@ -24,39 +44,62 @@ const [formData, setFormData] = useState({
 });
 
 
-  const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        origin: initialData.origin || "",
-        destination: initialData.destination || "",
-        shippingDate: initialData.shippingDate || "",
-        cargoType: initialData.cargoType || "",
-        description:
-          initialData.description ||
-          initialData.cargoDescription ||
-          "",
-        volume: initialData.volume ?? "",
-        weight: initialData.weight ?? "",
-        specialRequirements:
-          initialData.specialRequirements ||
-          initialData.specialHandling ||
-          "",
-      });
-    }
-  }, [initialData]);
+  const [message, setMessage] = useState("");
 
   function handleChange(event) {
     const { name, value } = event.target;
 
-    setFormData((previous) => ({
+    setShipment((previous) => ({
       ...previous,
-      [name]: value,
+      [name]: value
     }));
-
-    setMessage("");
   }
+
+  
+function handleSubmit(event) {
+  event.preventDefault();
+
+  console.log("Entered weight:", shipment.weight);
+  console.log("Entered volume:", shipment.volume);
+
+  const origin = shipment.origin.trim();
+  const destination = shipment.destination.trim();
+
+  if (!origin || !destination) {
+    setMessage("Please enter both origin and destination.");
+    return;
+  }
+
+
+  if (origin.toLowerCase() === destination.toLowerCase()) {
+    setMessage("Invalid route! Origin and destination cannot be the same.");
+    return;
+  }
+   if (Number(shipment.weight) <= 0 || Number(shipment.volume) <= 0) {
+    setMessage("Weight and volume must be greater than zero.");
+    return;
+  }
+
+  addShipment({
+    ...shipment,
+    origin,
+    destination,
+    status: "Submitted"
+  });
+
+  setMessage(" Shipment submitted successfully!.");
+
+    setShipment({
+      origin: "",
+      destination: "",
+      shippingDate: "",
+      cargoType: "",
+      description: "",
+      volume: "",
+      weight: "",
+      specialRequirements: ""
+    });
 
 async function handleSubmit(event) {
   event.preventDefault();
@@ -92,61 +135,51 @@ async function handleSubmit(event) {
   } catch (error) {
     console.error("Shipment form error:", error);
     setMessage("Failed to submit shipment.");
+
   }
 }
 
 
-  return (
+return(
     <div className="shipment-overlay">
       <div className="shipment-form">
 
-        <h2>
-          {initialData
-            ? "Edit Shipment Details"
-            : "Enter Your Shipment Details"}
-        </h2>
-
+        <h2>Enter Your Shipment Details</h2>
         <p>Tell us what you need to ship.</p>
-
-        {message && (
-          <p className="error-message">{message}</p>
-        )}
 
         <form onSubmit={handleSubmit}>
 
-          <label>Origin *</label>
+          <label>Origin</label>
           <input
-            type="text"
             name="origin"
-            value={formData.origin}
+            value={shipment.origin}
             onChange={handleChange}
             placeholder="e.g. Mumbai"
             required
           />
 
-          <label>Destination *</label>
+          <label>Destination</label>
           <input
-            type="text"
             name="destination"
-            value={formData.destination}
+            value={shipment.destination}
             onChange={handleChange}
             placeholder="e.g. Singapore"
             required
           />
 
-          <label>Preferred Shipping Date *</label>
+          <label>Preferred Shipping Date</label>
           <input
             type="date"
             name="shippingDate"
-            value={formData.shippingDate}
+            value={shipment.shippingDate}
             onChange={handleChange}
             required
           />
 
-          <label>Cargo Type *</label>
+          <label>Cargo Type</label>
           <select
             name="cargoType"
-            value={formData.cargoType}
+            value={shipment.cargoType}
             onChange={handleChange}
             required
           >
@@ -161,31 +194,31 @@ async function handleSubmit(event) {
           <label>Cargo Description</label>
           <textarea
             name="description"
-            value={formData.description}
+            value={shipment.description}
             onChange={handleChange}
             placeholder="Describe your cargo..."
-            rows={3}
+            required
           />
 
-          <label>Volume (CBM) *</label>
+          <label>Volume (CBM)</label>
           <input
             type="number"
             min="0.01"
             step="0.01"
             name="volume"
-            value={formData.volume}
+            value={shipment.volume}
             onChange={handleChange}
             placeholder="e.g. 5"
             required
           />
 
-          <label>Weight (KG) *</label>
+          <label>Weight (KG)</label>
           <input
             type="number"
             min="0.01"
             step="0.01"
             name="weight"
-            value={formData.weight}
+            value={shipment.weight}
             onChange={handleChange}
             placeholder="e.g. 500"
             required
@@ -194,40 +227,41 @@ async function handleSubmit(event) {
           <label>Special Handling Requirements</label>
           <textarea
             name="specialRequirements"
-            value={formData.specialRequirements}
+            value={shipment.specialRequirements}
             onChange={handleChange}
-
-            placeholder="e.g. Fragile or refrigerated"
-          />
-
-          {message && <p>{message}</p>}
-
-
             placeholder="e.g. Fragile, refrigerated, or none"
+
+          />
+         { message && (
+  <p style={{
+    color: message.includes("successfully") ? "green" : "red",
+    fontWeight: "bold"
+  }}>
+    {message}
+  </p>
+)}
+          
+    <div className="shipment-buttons">
+
             rows={3}
           
 
 
           <div className="shipment-buttons">
 
+
             <button type="submit">
-              {submitLabel}
+              Submit Shipment
             </button>
 
-            <button
-              type="button"
-              onClick={onCancel}
-            >
+            <button type="button" onClick={onCancel}>
               Cancel
             </button>
-
           </div>
 
         </form>
-
       </div>
     </div>
   );
 }
-
-export default ShipmentForm;
+  export default ShipmentForm;

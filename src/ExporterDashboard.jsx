@@ -1,9 +1,24 @@
 
+
+import { useState } from "react";
+import { useShipments } from "./ShipmentContext";
 import { useState, useEffect } from "react";
 import { useShipments } from "./ShipmentContext.jsx";
 import { useBookings } from "./BookingContext.jsx";
+
 import ShipmentForm from "./ShipmentForm.jsx";
+import Marketplace from "./Marketplace.jsx";
 import "./Dashboard.css";
+
+
+function ExporterDashboard({ onLogout }) {
+  const { shipments } = useShipments();
+
+  const [showShipmentForm, setShowShipmentForm] = useState(false);
+  const [selectedShipment, setSelectedShipment] = useState(null);
+
+return (
+
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "firebase/auth";
 import AICargoAssistant from "./AICargoAssistant.jsx";
@@ -227,58 +242,22 @@ useEffect(() => {
 
 
   return (
+
     <div className="dashboard">
-      {/* Payment Reminder */}
-      {reminderBooking && (
-        <div className="payment-reminder-overlay">
-          <div className="payment-reminder-popup">
-            <h2>🔔 Payment Reminder!</h2>
 
-            <p>Your payment deadline is approaching!</p>
+      {/* Navigation */}
+      <nav className="dashboard-nav">
+        <h2>CargoShare AI</h2>
+        <span>Exporter Dashboard</span>
 
-            <p>
-              <strong>
-                {reminderBooking.origin} → {reminderBooking.destination}
-              </strong>
-            </p>
-
-            <p>
-              Please complete your payment soon to avoid delays.
-            </p>
-
-            <button
-              type="button"
-              className="pay-now-btn"
-              onClick={() => {
-                const confirmPayment = window.confirm(
-                  "Confirm this simulated demo payment?"
-                );
-
-                if (confirmPayment) {
-                  updatePaymentStatus(
-                    reminderBooking.id,
-                    "Paid (Demo)"
-                  );
-
-                  setReminderBooking(null);
-                }
-              }}
-            >
-              Pay Now
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setReminderBooking(null)}
-            >
-              Remind Me Later
-            </button>
-          </div>
-        </div>
-      )}
+        <button type="button" onClick={onLogout}>
+          Logout
+        </button>
+      </nav>
 
       <div className="dashboard-content">
-        {/* Dashboard Welcome */}
+
+        {/* Welcome */}
         <div className="dashboard-welcome">
           <h1>Welcome, Exporter!</h1>
           <p>
@@ -286,8 +265,13 @@ useEffect(() => {
           </p>
         </div>
 
+
         {/* Dashboard Statistics */}
+
+        {/* Statistics */}
+ 
         <div className="dashboard-stats">
+
           <div className="dashboard-card">
             <h3>My Shipments</h3>
             <h2>{shipments.length}</h2>
@@ -296,19 +280,8 @@ useEffect(() => {
 
           <div className="dashboard-card">
             <h3>Booking Requests</h3>
-
-
-           <h2>
-  {bookingRequests.filter(
-    (request) => request.status === "Pending"
-  ).length}
-</h2>
-
-<p>Pending requests</p>
-
-            <h2>{pendingBookings.length}</h2>
+            <h2>0</h2>
             <p>Pending requests</p>
-
           </div>
 
           <div className="dashboard-card">
@@ -316,20 +289,22 @@ useEffect(() => {
             <h2>₹0</h2>
             <p>Estimated savings</p>
           </div>
+
         </div>
 
         {/* Dashboard Actions */}
         <div className="dashboard-actions">
+
           <div className="action-card">
             <h2>Find Cargo Space</h2>
             <p>
-              Search for available container space matching your
-              shipping route and cargo requirements.
+              Search for available container space matching
+              your shipping route and cargo requirements.
             </p>
 
             <button
               type="button"
-              onClick={() => onNavigate?.("marketplace")}
+              onClick={() => setShowShipmentForm(true)}
             >
               Find Cargo Space
             </button>
@@ -338,8 +313,8 @@ useEffect(() => {
           <div className="action-card">
             <h2>Add a Shipment</h2>
             <p>
-              Enter your cargo details to find suitable shipping
-              opportunities.
+              Enter your cargo details to find suitable
+              shipping opportunities.
             </p>
 
             <button
@@ -353,9 +328,14 @@ useEffect(() => {
           <div className="action-card">
             <h2>AI Cargo Assistant</h2>
             <p>
-              Describe your cargo in simple language and let AI help
-              organise your shipment details.
+              Describe your cargo in simple language and
+              let AI help organise your shipment details.
             </p>
+
+
+            <button type="button">
+              Try AI Assistant
+            </button>
 
           <div className="action-card">
 
@@ -446,11 +426,11 @@ useEffect(() => {
 >
   AI Assistant
 </button>
-          </div>
-        ))}
 
-      </div>
-    )}
+          </div>
+
+
+        </div>
 
   </div>
 )}
@@ -459,29 +439,39 @@ useEffect(() => {
       
 
 
-        {/* Shipment Form */}
-        {showShipmentForm && (
-          <ShipmentForm
-            onCancel={() => setShowShipmentForm(false)}
-            onSubmit={handleShipmentSubmit}
-          />
-        )}
-
         {/* Recent Shipments */}
+
+        <div className="recent-activity">
+
+          <h2>My Shipments</h2>
+
         <section className="recent-activity">
           <h2>Recent Shipments</h2>
+
 
           {shipments.length === 0 ? (
             <div>
               <p>You don't have any shipments yet.</p>
               <p>Your shipment activity will appear here.</p>
             </div>
+
           ) : (
+
             <div className="shipment-list">
+
+
+              {shipments.map((shipment, index) => (
+
+                <div className="shipment-card" key={shipment.id}>
+
+                  <p className="shipment-reference">
+                    Shipment ID: CS-{shipment.id}
+
               {shipments.map((shipment, index) => (
                 <div className="shipment-card" key={shipment.id || index}>
                   <p className="shipment-reference">
                     Shipment ID: {shipment.id || `CS-${1001 + index}`}
+
                   </p>
 
                   <h3>
@@ -500,26 +490,52 @@ useEffect(() => {
 
                   <p>
                     <strong>Description:</strong>{" "}
-                    {shipment.description || shipment.cargoDescription}
+                    {shipment.description}
                   </p>
 
                   <p>
-                    <strong>Volume:</strong> {shipment.volume} CBM
+                    <strong>Volume:</strong>{" "}
+                    {shipment.volume} CBM
                   </p>
 
                   <p>
-                    <strong>Weight:</strong> {shipment.weight} KG
+                    <strong>Weight:</strong>{" "}
+                    {shipment.weight} KG
                   </p>
 
                   <p>
                     <strong>Special Requirements:</strong>{" "}
+
+                    {shipment.specialRequirements || "None"}
+
                     {shipment.specialRequirements ||
                       shipment.specialHandling || "None"}
+
                   </p>
 
                   <span className="shipment-status">
                     {shipment.status || "Submitted"}
                   </span>
+
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedShipment(shipment)}
+                    style={{
+                      backgroundColor: "#087c76",
+                      color: "#ffffff",
+                      border: "none",
+                      padding: "10px 18px",
+                      borderRadius: "8px",
+                      fontWeight: "bold",
+                      cursor: "pointer",
+                      marginTop: "12px"
+                    }}
+                  >
+                    View Details
+                  </button>
+
+                </div>
 
                   <div className="shipment-actions">
                     <button
@@ -596,39 +612,27 @@ useEffect(() => {
         <section className="dashboard-card">
           <h2>Booking Feedback</h2>
 
-          {acceptedBookings.length === 0 ? (
-            <p>
-              Feedback and provider messages will appear here after a
-              booking is accepted.
-            </p>
-          ) : (
-            acceptedBookings.map((booking) => (
-              <div className="payment-card" key={booking.id}>
-                <h3>
-                  {booking.origin} → {booking.destination}
-                </h3>
 
-                <p>
-                  <strong>Booking Status:</strong>{" "}
-                  {booking.bookingStatus}
-                </p>
+              ))}
 
-                <div className="booking-feedback">
-                  <h4>Feedback to Logistics Provider</h4>
+            </div>
 
-                  <textarea
-                    value={feedbackDrafts[booking.id] || ""}
-                    onChange={(event) =>
-                      setFeedbackDrafts((previous) => ({
-                        ...previous,
-                        [booking.id]: event.target.value,
-                      }))
-                    }
-                    placeholder="Write a message to your logistics provider..."
-                    rows={3}
-                  />
 
-      </div>
+          )}
+
+        </div>
+
+        {/* Shipment Form */}
+        {showShipmentForm && (
+          <ShipmentForm
+            onCancel={() => setShowShipmentForm(false)}
+          />
+        )}
+
+        {/* Marketplace */}
+        <section>
+          <Marketplace />
+        </section>
 
                   <button
                     type="button"
@@ -665,14 +669,20 @@ useEffect(() => {
       
 
 
+      </div>
+
       {/* Shipment Details Modal */}
-      {selectedShipment && !showEditForm && (
+      {selectedShipment && (
+
         <div className="shipment-modal-overlay">
+
           <div className="shipment-modal">
+
             <h2>Shipment Details</h2>
 
             <p>
-              <strong>Origin:</strong> {selectedShipment.origin}
+              <strong>Origin:</strong>{" "}
+              {selectedShipment.origin}
             </p>
 
             <p>
@@ -687,16 +697,17 @@ useEffect(() => {
 
             <p>
               <strong>Description:</strong>{" "}
-              {selectedShipment.description ||
-                selectedShipment.cargoDescription}
+              {selectedShipment.description}
             </p>
 
             <p>
-              <strong>Volume:</strong> {selectedShipment.volume} CBM
+              <strong>Volume:</strong>{" "}
+              {selectedShipment.volume} CBM
             </p>
 
             <p>
-              <strong>Weight:</strong> {selectedShipment.weight} KG
+              <strong>Weight:</strong>{" "}
+              {selectedShipment.weight} KG
             </p>
 
             <p>
@@ -706,10 +717,16 @@ useEffect(() => {
 
             <p>
               <strong>Special Requirements:</strong>{" "}
-              {selectedShipment.specialRequirements ||
-                selectedShipment.specialHandling ||
-                "None"}
+              {selectedShipment.specialRequirements || "None"}
             </p>
+
+
+            <button
+              type="button"
+              onClick={() => setSelectedShipment(null)}
+            >
+              Close
+            </button>
            
 <button
   type="button"
@@ -759,47 +776,19 @@ useEffect(() => {
             </p>
 
 
-            <textarea
-              value={aiDescription}
-              onChange={(event) =>
-                setAiDescription(event.target.value)
-              }
-              placeholder="Example: Ship 500 kg of electronics from Mumbai to Singapore."
-              rows={5}
-              style={{
-                width: "100%",
-                padding: "12px",
-                borderRadius: "8px",
-                border: "1px solid #ccc",
-                marginTop: "15px",
-              }}
-            />
 
-            <button
-              type="button"
-              disabled={!aiDescription.trim()}
-              onClick={() =>
-                alert("AI integration will be connected separately.")
-              }
-            >
-              Generate Shipment Details
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAiDescription("")}
-            >
-              Clear Description
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAIAssistant(false)}
-            >
-              Close Assistant
-            </button>
           </div>
+
         </div>
+
+
+      )}
+
+    </div>
+  );
+}
+
+
       )}
      {showAIChat && (
   <AICargoAssistant
@@ -809,5 +798,5 @@ useEffect(() => {
 </div>
   );
 }
-export default ExporterDashboard;
 
+export default ExporterDashboard;
