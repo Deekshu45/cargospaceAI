@@ -18,7 +18,7 @@ function Login({ onLogin }) {
   // Demo accounts remain available during this app session.
   const [registeredUsers, setRegisteredUsers] = useState([]);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
@@ -404,5 +404,5 @@ function Login({ onLogin }) {
     </div>
   );
 }
-
+}
 export default Login;

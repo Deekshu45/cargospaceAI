@@ -6,52 +6,6 @@ import Login from "./Login.jsx";
 import ShipmentForm from "./ShipmentForm.jsx";
 import Marketplace from "./Marketplace.jsx";
 import AICargoAssistant from "./AICargoAssistant.jsx";
-function App() {
-  <button onClick={testFirestoreConnection}>
-    Test Firebase Connection
-  </button>
-  const [showLogin, setShowLogin] = useState(false);
-  const [showShipment, setShowShipment] = useState(false);
-  const [showMarketplace, setShowMarketplace] = useState(false);
-const [showAI, setShowAI] = useState(false);
-
-  if (showShipment) {
-    return (
-      <ShipmentForm
-        onSubmit={() => setShowShipment(false)}
-        onCancel={() => setShowShipment(false)}
-      />
-    );
-  }
-
-
-
-  // Open Marketplace
-
-  if (showMarketplace) {
-    return <Marketplace />;
-  }
-
-  // Open Shipment Form
-  if (showShipment) {
-    return (
-      <ShipmentForm
-        onCancel={() => setShowShipment(false)}
-      />
-    );
-  }
-
-  // Open Login
-  if (showLogin) {
-    return <Login />;
-  }
-
-  return (
-    <div className="app">
-
-      {/* Navigation */}
-      <nav className="navbar">
-        <div className="logo">CargoShare AI</div>
 
 import ExporterDashboard from "./ExporterDashboard.jsx";
 import ProviderDashboard from "./ProviderDashboard.jsx";
@@ -128,7 +82,7 @@ function App() {
     setPageHistory(["home", "dashboard"]);
   };
   const handleProfileSave = (updatedUser) => {
-  setLoggedInUser(updatedUser);
+    setLoggedInUser(updatedUser);
 };
 
   const handleLogout = () => {
@@ -188,7 +142,7 @@ function App() {
             Get Started
           </button>
         </div>
-      </nav>
+      </div>
 
       {/* Hero Section */}
       <section className="hero" id="home">
@@ -302,6 +256,7 @@ function App() {
           </div>
 
       </div>
+      </section>
 
       <div className="navigation-bottom">
         <button
